@@ -80,6 +80,40 @@ tests) was implemented and independently verified by the TeamLead
 - Open/deferred: `Sufficiency` is not yet task-conditioned (`Sufficiency(C|T)`,
   `raw.md` §4.3); revisit when a concrete need appears.
 
+## 2026-12-02 — T003: OutputSpec, JSON-schema validation, StructDist accepted
+
+T003 (Implement `OutputSpec`, JSON-schema validation, `struct_dist`; acceptance
+AS-2) was implemented and independently verified by the TeamLead
+(`go test ./... -count=1` ok; `go vet ./...` clean; `gofmt -l .` empty;
+`make verify` exit 0, "0 issues."; AS-2 passes). Accepted decisions:
+
+- New package `output`: `OutputSpec{Format, Schema, Grammar, MaxTokens}` with
+  JSON tags (FR-11), plus `Validate(string) error` and `StructDist(string) float64`.
+- `Format` is an enum with a `FormatUnknown` zero sentinel (no constraint) followed
+  by `Text`, `JSON`, `Schema`, `Grammar`, with a `String()` bestowing lower-case
+  canonical names.
+- The spec's illustrative `*jsonschema.Schema` is realized as an in-repo,
+  dependency-free `*output.Schema` implementing a documented JSON-Schema subset
+  (`type` incl. arrays and `integer`, `enum`, `const`, `properties`, `required`,
+  `items`, `additionalProperties`); no external library is added, per the
+  dependency-light posture. `ParseSchema` is the constructor; `MarshalJSON`/
+  `UnmarshalJSON` persist the document.
+- `StructDist` projects the specification and a response onto L_O in [0,1]: `0.0`
+  when the response satisfies the specification, `1.0` otherwise. It is the
+  numeric contribution the loss composition (T007) will consume as L_format.
+- Accepted deviation: `StructDist` is binary (0.0/1.0) for v0.1 rather than the
+  graded fraction `(1/m)·Σ1[¬kⱼ(y)]`; the two coincide for the single-constraint
+  cases the formats currently express. A graded distance is deferred until needed.
+- Accepted deviation: `FormatGrammar` is accepted but not enforced, and
+  `MaxTokens` is not enforced (tokenization is NG3); the Go-struct output
+  representation (FR-07) is deferred.
+- Open/deferred: AS-2 is demonstrated at the package level (`OutputSpec.StructDist`)
+  because `prompt.Prompt` (T005) and `loss.Composite` (T007) do not exist yet; when
+  T007 lands, `L_format` should delegate to `OutputSpec.StructDist`. The validator
+  ignores keywords outside its documented subset, so a schema relying on one
+  (e.g. `pattern`, `minimum`, `oneOf`) validates more permissively than a full
+  validator.
+
 ## 2026-12-02 — T014: CI Go quality workflow accepted
 
 T014 (Create the GitHub Actions CI workflow with the standard Go quality gate,
