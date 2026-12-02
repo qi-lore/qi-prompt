@@ -148,6 +148,28 @@ library optimizes prompts". `raw.md` §2.1 and any scope rationale that leans on
 SHOULD be revised the next time the spec is touched. The constitution does not
 depend on §2.1 and is unaffected.
 
+## 2026-12-02 — T013: style/tone exported types renamed to Style/Tone accepted
+
+T013 (rename the exported `Vector` types in the `style` and `tone` packages to
+`Style` and `Tone`) was implemented and independently verified by the TeamLead
+(`go build ./...` ok; `go test ./... -count=1` all green; `go vet ./...` clean;
+`gofmt -l .` empty; `make verify` exit 0, "0 issues."; no `style.Vector` /
+`tone.Vector` references remain; the shared `vector.Vector` representation is
+untouched). Accepted decisions:
+
+- `style.Vector` → `style.Style` and `tone.Vector` → `tone.Tone`
+  (`type Style vector.Vector`, `type Tone vector.Vector`); files renamed to
+  `style/style.go`, `style/style_test.go`, `tone/tone.go`, `tone/tone_test.go`.
+- Rationale: a package named `style` exposing only `Vector` was
+  self-contradictory and collided conceptually with the shared `vector.Vector`.
+  The distinct-types-over-a-shared-representation design (`raw.md` §7) is
+  preserved; only the exported name changed.
+- Accepted deviation from `raw.md` (§3.1–3.3, §5, §6, §7 name both types
+  `Vector`). `raw.md` is NOT edited; it should be revised the next time the
+  spec is touched.
+- Breaking change (public API rename), recorded with a `BREAKING CHANGE`
+  footer; pre-1.0 this is a minor per constitution VI.
+
 ## 2026-12-02 — T014: CI Go quality workflow accepted
 
 T014 (Create the GitHub Actions CI workflow with the standard Go quality gate,
