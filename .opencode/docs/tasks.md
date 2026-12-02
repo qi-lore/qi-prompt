@@ -24,7 +24,6 @@ identifier.
 
 ### Integration & wiring
 
-- [ ] T022 - Extend `measure` registry with the new component measures (L_F, L_A, L_E, L_N, L_R, L_B, L_Theta) — acceptance: table-driven tests
 - [ ] T023 - Extend `loss` Weights and Regularizer to every component (derive |K|, |E| from the prompt) — acceptance: aggregate test
 - [ ] T024 - Extend `render/openai` to project every prompt section — acceptance: RenderReport.Missing empty
 - [ ] T025 - Implement `render/anthro` Anthropic-style adapter — acceptance: implements render.Renderer
@@ -36,7 +35,7 @@ identifier.
 - [ ] T011 - Write integration example: style/tone regression on toy dataset — acceptance: CI green
 - [ ] T012 - Document math.md in godoc — acceptance: go doc ./... clean
 
-## Completed
+[##](##) Completed
 
 ### General
 
@@ -57,3 +56,4 @@ identifier.
 - [X] T019 - Implement `fallback` package (FallbackPolicy) — acceptance: unit tests + JSON round-trip (FR-11)
 - [X] T020 - Implement `generation` package (GenerationParams) — acceptance: unit tests + JSON round-trip (FR-11)
 - [X] T021 - Extend `prompt.Prompt` with the remaining components (Frame, Audience, Constraints, Examples, Negative, Reasoning, Fallback, Generation) — acceptance: FR-01 + JSON round-trip (FR-11)
+- [X] T022 - Extend `measure` registry with the new component measures (L_F, L_A, L_E, L_N, L_R, L_B, L_Theta) — acceptance: table-driven tests

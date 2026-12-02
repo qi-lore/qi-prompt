@@ -15,10 +15,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/qi-lore/qi-prompt/audience"
 	ctxpkg "github.com/qi-lore/qi-prompt/context"
+	"github.com/qi-lore/qi-prompt/examples"
+	"github.com/qi-lore/qi-prompt/fallback"
+	"github.com/qi-lore/qi-prompt/frame"
+	"github.com/qi-lore/qi-prompt/generation"
 	"github.com/qi-lore/qi-prompt/measure"
 	"github.com/qi-lore/qi-prompt/output"
 	"github.com/qi-lore/qi-prompt/prompt"
+	"github.com/qi-lore/qi-prompt/reasoning"
 	"github.com/qi-lore/qi-prompt/style"
 	"github.com/qi-lore/qi-prompt/task"
 	"github.com/qi-lore/qi-prompt/tone"
@@ -273,10 +279,359 @@ func TestOutputMeasure(t *testing.T) {
 	}
 }
 
+func TestFrameMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameFrame)
+
+	tests := []struct {
+		name string
+		cand frame.Frame
+		ref  frame.Frame
+		want float64
+	}{
+		{
+			name: "identical modes",
+			cand: frame.Frame{Mode: frame.FrameModeAnalytic},
+			ref:  frame.Frame{Mode: frame.FrameModeAnalytic},
+			want: 0,
+		},
+		{
+			name: "different modes",
+			cand: frame.Frame{Mode: frame.FrameModeCreative},
+			ref:  frame.Frame{Mode: frame.FrameModeAnalytic},
+			want: 1,
+		},
+		{
+			name: "unknown vs real mode",
+			cand: frame.Frame{Mode: frame.FrameModeUnknown},
+			ref:  frame.Frame{Mode: frame.FrameModeNormative},
+			want: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Frame: tt.cand}
+			ref := &prompt.Prompt{Frame: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("Measure = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestAudienceMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameAudience)
+
+	tests := []struct {
+		name string
+		cand audience.Audience
+		ref  audience.Audience
+		want float64
+	}{
+		{
+			name: "identical expertise",
+			cand: audience.Audience{Expertise: 0.5},
+			ref:  audience.Audience{Expertise: 0.5},
+			want: 0,
+		},
+		{
+			name: "half difference",
+			cand: audience.Audience{Expertise: 0.25},
+			ref:  audience.Audience{Expertise: 0.75},
+			want: 0.5,
+		},
+		{
+			name: "opposite expertise",
+			cand: audience.Audience{Expertise: 0},
+			ref:  audience.Audience{Expertise: 1},
+			want: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Audience: tt.cand}
+			ref := &prompt.Prompt{Audience: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("Measure = %v, want ≈ %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestExamplesMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameExamples)
+
+	tests := []struct {
+		name string
+		cand []examples.Example
+		ref  []examples.Example
+		want float64
+	}{
+		{
+			name: "identical tag sets",
+			cand: []examples.Example{{In: "a", Out: "b", Tags: []string{"x", "y"}}},
+			ref:  []examples.Example{{In: "a", Out: "b", Tags: []string{"x", "y"}}},
+			want: 0,
+		},
+		{
+			name: "half the reference tags covered",
+			cand: []examples.Example{{Tags: []string{"x"}}},
+			ref:  []examples.Example{{Tags: []string{"x", "y"}}},
+			want: 0.5,
+		},
+		{
+			name: "empty candidate against non-empty reference",
+			cand: nil,
+			ref:  []examples.Example{{Tags: []string{"x"}}},
+			want: 1,
+		},
+		{
+			name: "empty reference yields no loss",
+			cand: []examples.Example{{Tags: []string{"x"}}},
+			ref:  nil,
+			want: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Examples: tt.cand}
+			ref := &prompt.Prompt{Examples: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("Measure = %v, want ≈ %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNegativeMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameNegative)
+
+	tests := []struct {
+		name string
+		cand []examples.AntiExample
+		ref  []examples.AntiExample
+		want float64
+	}{
+		{
+			name: "identical tag sets",
+			cand: []examples.AntiExample{{Text: "a", Why: "b", Tags: []string{"x", "y"}}},
+			ref:  []examples.AntiExample{{Text: "a", Why: "b", Tags: []string{"x", "y"}}},
+			want: 0,
+		},
+		{
+			name: "half the reference tags covered",
+			cand: []examples.AntiExample{{Tags: []string{"x"}}},
+			ref:  []examples.AntiExample{{Tags: []string{"x", "y"}}},
+			want: 0.5,
+		},
+		{
+			name: "empty candidate against non-empty reference",
+			cand: nil,
+			ref:  []examples.AntiExample{{Tags: []string{"x"}}},
+			want: 1,
+		},
+		{
+			name: "empty reference yields no loss",
+			cand: []examples.AntiExample{{Tags: []string{"x"}}},
+			ref:  nil,
+			want: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Negative: tt.cand}
+			ref := &prompt.Prompt{Negative: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("Measure = %v, want ≈ %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestReasoningMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameReasoning)
+
+	tests := []struct {
+		name string
+		cand reasoning.ReasoningLevel
+		ref  reasoning.ReasoningLevel
+		want float64
+	}{
+		{
+			name: "identical level",
+			cand: reasoning.ReasoningFull,
+			ref:  reasoning.ReasoningFull,
+			want: 0,
+		},
+		{
+			name: "one step apart",
+			cand: reasoning.ReasoningBrief,
+			ref:  reasoning.ReasoningFull,
+			want: 1.0 / 3.0,
+		},
+		{
+			name: "none vs tree is the full range",
+			cand: reasoning.ReasoningNone,
+			ref:  reasoning.ReasoningTree,
+			want: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Reasoning: tt.cand}
+			ref := &prompt.Prompt{Reasoning: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("Measure = %v, want ≈ %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFallbackMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameFallback)
+
+	tests := []struct {
+		name string
+		cand fallback.FallbackPolicy
+		ref  fallback.FallbackPolicy
+		want float64
+	}{
+		{
+			name: "identical policies",
+			cand: fallback.FallbackPolicy{OnMissing: "ask", OnAmbiguous: "assume", OnRefuse: "decline"},
+			ref:  fallback.FallbackPolicy{OnMissing: "ask", OnAmbiguous: "assume", OnRefuse: "decline"},
+			want: 0,
+		},
+		{
+			name: "different on_missing",
+			cand: fallback.FallbackPolicy{OnMissing: "guess"},
+			ref:  fallback.FallbackPolicy{OnMissing: "ask"},
+			want: 1,
+		},
+		{
+			name: "zero value vs one rule set",
+			cand: fallback.FallbackPolicy{},
+			ref:  fallback.FallbackPolicy{OnRefuse: "decline"},
+			want: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Fallback: tt.cand}
+			ref := &prompt.Prompt{Fallback: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("Measure = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGenerationMeasure(t *testing.T) {
+	m := mustLookup(t, measure.NameGeneration)
+
+	tests := []struct {
+		name string
+		cand generation.GenerationParams
+		ref  generation.GenerationParams
+		want float64
+	}{
+		{
+			name: "identical parameters",
+			cand: generation.GenerationParams{Temperature: 0.7, TopP: 0.9, TopK: 40, MaxTokens: 512},
+			ref:  generation.GenerationParams{Temperature: 0.7, TopP: 0.9, TopK: 40, MaxTokens: 512},
+			want: 0,
+		},
+		{
+			// A single scalar delta of 0.6 over the six continuous fields is
+			// 0.6 / 6 = 0.1.
+			name: "single scalar delta",
+			cand: generation.GenerationParams{Temperature: 0.8},
+			ref:  generation.GenerationParams{Temperature: 0.2},
+			want: 0.1,
+		},
+		{
+			// All six fields differ: (1 + 1 + 6 + 2 + 2 + 6) / 6 = 3.
+			name: "all fields differ",
+			cand: generation.GenerationParams{
+				Temperature:      1,
+				TopP:             1,
+				TopK:             6,
+				FrequencyPenalty: 2,
+				PresencePenalty:  2,
+				MaxTokens:        6,
+			},
+			ref:  generation.GenerationParams{},
+			want: 3,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := prompt.Prompt{Generation: tt.cand}
+			ref := &prompt.Prompt{Generation: tt.ref}
+
+			got, err := m.Measure(context.Background(), p, ref)
+			if err != nil {
+				t.Fatalf("Measure returned error: %v", err)
+			}
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("Measure = %v, want ≈ %v", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestMeasuresRequireReference pins that every reference-dependent measure
 // rejects a nil reference with a descriptive error.
 func TestMeasuresRequireReference(t *testing.T) {
-	names := []string{measure.NameTask, measure.NameStyle, measure.NameTone, measure.NameOutput}
+	names := []string{
+		measure.NameTask,
+		measure.NameFrame,
+		measure.NameAudience,
+		measure.NameStyle,
+		measure.NameTone,
+		measure.NameOutput,
+		measure.NameExamples,
+		measure.NameNegative,
+		measure.NameReasoning,
+		measure.NameFallback,
+		measure.NameGeneration,
+	}
 
 	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
@@ -295,8 +650,15 @@ func TestMeasuresRequireReference(t *testing.T) {
 
 func TestNamesIsCompleteAndSorted(t *testing.T) {
 	want := []string{
+		measure.NameAudience,
 		measure.NameContext,
+		measure.NameExamples,
+		measure.NameFallback,
+		measure.NameFrame,
+		measure.NameGeneration,
+		measure.NameNegative,
 		measure.NameOutput,
+		measure.NameReasoning,
 		measure.NameStyle,
 		measure.NameTask,
 		measure.NameTone,
