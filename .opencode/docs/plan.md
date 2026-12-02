@@ -30,3 +30,21 @@ List of tasks: T001, T002, T003, T004, T005, T006, T007, T008, T009, T010, T011,
   `1.0.0` → `1.0.1` (metadata amendment, Principle VI patch rule).
 - Seeded the 12-step ordered build plan (`raw.md` §6) into the task registry as
   `T001`–`T012`.
+
+## 2026-12-02 — T001: style/tone vectors, Distance, Normalize accepted
+
+T001 (Implement `style.Vector`, `tone.Vector`, `Distance` (cosine/L2),
+`Normalize`; acceptance AS-1) was implemented and independently verified by the
+TeamLead (`go test ./... -count=1` ok; `go vet ./...` clean; `gofmt -l .` empty;
+`make verify` exit 0, "0 issues."; AS-1 passes). Accepted decisions:
+
+- A new shared package `github.com/qi-lore/qi-prompt/vector` holds the underlying
+  `Vector`; `style` and `tone` define distinct types over it
+  (`type Vector vector.Vector`), per `raw.md` §7.
+- Euclidean distance is computed over the union of axes, with an absent axis
+  contributing `0.0`; cosine likewise operates over the union.
+- `Normalize` clamps each axis into the declared `Range` (FR-05), returning a
+  fresh map.
+- Deferred/open: tone "mixed ranges" (`raw.md` §3.2 — valences in `[-1,1]`,
+  others in `[0,1]`) cannot be expressed by the single `Range` field (`raw.md`
+  §3.3); revisit when a concrete need appears.

@@ -24,7 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T001 - Implement style.Vector, tone.Vector, Distance (cosine/L2), Normalize — acceptance: AS-1 passes
 - [ ] T002 - Implement Task, Intent, Context.Fact, Sufficiency — acceptance: Unit tests
 - [ ] T003 - Implement OutputSpec, JSON-schema validation, struct_dist — acceptance: AS-2 passes
 - [ ] T004 - Implement constraints.Predicate and registry (no_hedging, must_cite, ...) — acceptance: AS-3 passes
@@ -40,3 +39,5 @@ identifier.
 ## Completed
 
 ### General
+
+- [X] T001 - Implement style.Vector, tone.Vector, Distance (cosine/L2), Normalize — acceptance: AS-1 passes
