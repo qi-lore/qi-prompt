@@ -260,3 +260,45 @@ persistence). Accepted decisions:
 
 List of tasks: T005.
 
+## 2026-12-02 — T006: measure.Measure and per-component registry accepted
+
+T006 (Implement `measure.Measure` for every component; acceptance: table-driven
+tests) was implemented and independently verified by the TeamLead
+(`go build ./...` ok; `go test ./... -count=1` all green across 9 packages;
+`go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues.";
+AS-1 style inputs return √0.13 ≈ 0.360555). Accepted decisions:
+
+- New package `measure`: the `Measure` interface exactly per `raw.md` §3.4
+  (`Measure(ctx context.Context, p prompt.Prompt, ref *prompt.Prompt) (float64, error)`),
+  the five registry-key constants (`NameTask`/`NameContext`/`NameStyle`/
+  `NameTone`/`NameOutput`, each equal to the component's JSON tag), an immutable
+  registry with `Lookup(name) (Measure, bool)` and `Names() []string` (sorted),
+  and the five default implementations.
+- The registry lives in `measure`, not on the components: putting `Measure` on a
+  component would force that package to import `prompt`, which already imports
+  it, creating an import cycle. This realizes the §7 decision ("attached to
+  prompt.Prompt via a registry, so components stay pure data") while keeping the
+  components pure data (P4) and giving the loss composition one uniform
+  `(p, ref)` signature to iterate over.
+- Per-component projections: `task` → 0/1 on intent mismatch; `context` →
+  `1 - Sufficiency()` (defined without a reference); `style`/`tone` → Euclidean
+  (L2) distance; `output` → 0/1 on `OutputSpec` mismatch (`reflect.DeepEqual`).
+- Reference-dependent measures return a descriptive error on a nil reference
+  (`measure: <name> requires a reference prompt`); `context` ignores the
+  reference. Every measure is a pure, deterministic function and never consults
+  its `ctx` argument (P7, preserving determinism).
+- Accepted deviation: `style`/`tone` use Euclidean (L2), contradicting §3.4's
+  illustrative "Cosine" example (an "e.g.") but matching AS-1's mandated
+  ≈0.36 L2 value and §4.3/§4.6's L2 usage.
+- Accepted deviation: `task` and `output` are the prompt-vs-reference analog of
+  the response-conditioned `L_T` (`intent(y)`) and `L_O` (`struct_dist(O, y)`)
+  of §4.3, because the §3.4 interface carries no response. Response-conditioned
+  wiring is deferred to T007/T008.
+- Open/deferred: no `constraints` measure yet — `constraints` is not a field of
+  `prompt.Prompt` (T005 deferred it); it is added when the field lands.
+- Noted (not a T006 defect): the `qi-lore-go-style` skill requires a `go.doc` per
+  module, but no package in the repo has one — a pre-existing, repo-wide gap;
+  a dedicated follow-up task is recommended rather than expanding T006.
+
+List of tasks: T006.
+
