@@ -24,7 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T007 - Implement loss.Composite and Regularizer — acceptance: AS-1..AS-3 aggregate
 - [ ] T008 - Implement render.Renderer + OpenAI adapter + RenderReport — acceptance: AS-4 passes
 - [ ] T009 - Implement judge adapter (interface + stub) — acceptance: Mock judge test
 - [ ] T010 - Implement optimize/greedy reference optimizer — acceptance: AS-5 passes
@@ -43,3 +42,4 @@ identifier.
 - [X] T004 - Implement constraints.Predicate and registry (no_hedging, must_cite, ...) — acceptance: AS-3 passes
 - [X] T005 - Implement prompt.Prompt root type with JSON tags — acceptance: json.RoundTrip test
 - [X] T006 - Implement measure.Measure for every component — acceptance: Table-driven tests
+- [X] T007 - Implement loss.Composite and Regularizer — acceptance: AS-1..AS-3 aggregate
