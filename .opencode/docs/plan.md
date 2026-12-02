@@ -48,3 +48,34 @@ TeamLead (`go test ./... -count=1` ok; `go vet ./...` clean; `gofmt -l .` empty;
 - Deferred/open: tone "mixed ranges" (`raw.md` §3.2 — valences in `[-1,1]`,
   others in `[0,1]`) cannot be expressed by the single `Range` field (`raw.md`
   §3.3); revisit when a concrete need appears.
+
+## 2026-12-02 — T002: task and context packages accepted
+
+T002 (Implement `Task`, `Intent`, `Context.Fact`, `Sufficiency`; acceptance: Unit
+tests) was implemented and independently verified by the TeamLead
+(`go test ./... -count=1` ok; `go vet ./...` clean; `gofmt -l .` empty;
+`make verify` exit 0, "0 issues."). Accepted decisions:
+
+- New package `task`: an `Intent` enum with an `IntentUnknown` zero sentinel
+  followed by the eight spec intents (Extract, Classify, Generate, Compare,
+  Transform, Reason, Plan, Evaluate) and a `String()` bestowing lower-case
+  canonical names; `Task{Intent, Verb, Object, Params map[string]string}`.
+- New package `context`, named per `raw.md` §5 despite the standard-library
+  `context` collision (noted in the package doc; callers alias the import). The
+  collision stays harmless until the `Measure(ctx context.Context, …)` interface
+  arrives at T006.
+- `Fact{Text, Weight, Source, Freshness time.Time}` and `type Context []Fact`.
+- `Context.Sufficiency() float64` is a deterministic heuristic clamped to [0,1]:
+  `0.5·coverage + 0.3·diversity + 0.2·freshness`, where each term is saturated as
+  `x/(x+1)`, coverage is the total non-negative fact weight, diversity is the
+  count of distinct sources, and freshness is each fact's recency relative to the
+  newest `Freshness` in the set (τ = 30 days). An empty or nil `Context` returns
+  exactly 0 and no wall clock is consulted (preserving P7 determinism).
+- Accepted deviation: universal append-monotonicity is not guaranteed for an
+  append strictly newer than the current newest fact (the freshness reference
+  shifts forward); the documented guarantee (non-decreasing for non-newer
+  appends) is tested. A wall-clock anchor was rejected to keep evaluation pure.
+- Accepted deviation: coverage uses total fact weight rather than the literal
+  "length" of `raw.md`'s parenthetical v0.1 heuristic.
+- Open/deferred: `Sufficiency` is not yet task-conditioned (`Sufficiency(C|T)`,
+  `raw.md` §4.3); revisit when a concrete need appears.
