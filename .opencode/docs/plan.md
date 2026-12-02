@@ -454,3 +454,15 @@ T018 (Implement the `reasoning` package — `ReasoningLevel`; acceptance: unit t
 
 List of tasks: T018.
 
+## 2026-12-03 — T019: fallback package accepted
+
+T019 (Implement the `fallback` package — `FallbackPolicy`; acceptance: unit tests + JSON round-trip, FR-11) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 17 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; the JSON round-trip tests prove lossless persistence). Accepted decisions:
+
+- New package `fallback`: `FallbackPolicy{OnMissing, OnAmbiguous, OnRefuse string}` (raw.md §3.2 line 128) with JSON tags `on_missing`/`on_ambiguous`/`on_refuse` (FR-11), so a FallbackPolicy persists and reloads without loss.
+- JSON naming: lower snake_case chosen for the first multi-word fields in the repo; no prior precedent existed (`audience`/`frame` use single-word keys). Pinned in the round-trip test.
+- Wire format: the three rule strings persist as-is; empty and populated values both round-trip.
+- TDD note: the RED was a build failure (the new package had no non-test source), the expected failure for a brand-new package (same pattern as T008/T015/T016/T017/T018).
+- Open/deferred: `Fallback` is not yet a field of `prompt.Prompt` (wiring is T021); the `L_B` measure/loss wiring is T022; P8 `Testable()` is not implemented, consistent with the other component packages.
+
+List of tasks: T019.
+

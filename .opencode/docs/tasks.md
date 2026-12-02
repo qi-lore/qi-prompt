@@ -24,7 +24,6 @@ identifier.
 
 ### Remaining prompt components (raw.md §3.1)
 
-- [ ] T019 - Implement `fallback` package (FallbackPolicy) — acceptance: unit tests + JSON round-trip (FR-11)
 - [ ] T020 - Implement `generation` package (GenerationParams) — acceptance: unit tests + JSON round-trip (FR-11)
 
 ### Integration & wiring
@@ -60,3 +59,4 @@ identifier.
 - [X] T016 - Implement `audience` package (Audience) — acceptance: unit tests + JSON round-trip (FR-11)
 - [X] T017 - Implement `examples` package (Example, AntiExample, Coverage) — acceptance: unit tests
 - [X] T018 - Implement `reasoning` package (ReasoningLevel) — acceptance: unit tests + JSON round-trip (FR-11)
+- [X] T019 - Implement `fallback` package (FallbackPolicy) — acceptance: unit tests + JSON round-trip (FR-11)
