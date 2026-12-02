@@ -406,3 +406,15 @@ prompt components" and "Integration & wiring" groups; regrouped T009–T012 unde
 
 List of tasks: T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025.
 
+## 2026-12-02 — T015: frame package accepted
+
+T015 (Implement `frame` package — `Frame`, `FrameMode`, `InferenceRule`; acceptance: unit tests + JSON round-trip, FR-11) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 13 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; the JSON round-trip test proves lossless persistence). Accepted decisions:
+
+- New package `frame`: `FrameMode int` enum with a `FrameModeUnknown = 0` sentinel followed by Analytic, Creative, Normative, Empirical, Adversarial and Neutral (raw.md §3.2), plus a `String()` bestowing lower-case canonical names; `InferenceRule{Name, Description}`; and `Frame{Mode FrameMode; Rules []InferenceRule}` with JSON tags `mode`/`rules` (FR-11).
+- TDD note: the RED was a build failure (the new package had no non-test source), the expected failure for a brand-new package (same pattern as T008).
+- Accepted design gap: raw.md §3.2/§5 names `InferenceRule` without defining its shape; the minimal `{Name, Description}` value type is chosen, consistent with the existing named-value convention. If T022 (`L_F`) needs a richer rule, the type may be revisited.
+- Wire format: `FrameMode` persists as its integer, consistent with `task.Intent`/`output.Format`.
+- Open/deferred: `Frame` is not yet a field of `prompt.Prompt` (wiring is T021); P8 `Testable()` is not implemented, consistent with the other component packages.
+
+List of tasks: T015.
+

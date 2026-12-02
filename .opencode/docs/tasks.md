@@ -24,7 +24,6 @@ identifier.
 
 ### Remaining prompt components (raw.md §3.1)
 
-- [ ] T015 - Implement `frame` package (Frame, FrameMode, InferenceRule) — acceptance: unit tests + JSON round-trip (FR-11)
 - [ ] T016 - Implement `audience` package (Audience) — acceptance: unit tests + JSON round-trip (FR-11)
 - [ ] T017 - Implement `examples` package (Example, AntiExample, Coverage) — acceptance: unit tests
 - [ ] T018 - Implement `reasoning` package (ReasoningLevel) — acceptance: unit tests + JSON round-trip (FR-11)
@@ -60,3 +59,4 @@ identifier.
 - [X] T006 - Implement measure.Measure for every component — acceptance: Table-driven tests
 - [X] T007 - Implement loss.Composite and Regularizer — acceptance: AS-1..AS-3 aggregate
 - [X] T008 - Implement render.Renderer + OpenAI adapter + RenderReport — acceptance: AS-4 passes
+- [X] T015 - Implement `frame` package (Frame, FrameMode, InferenceRule) — acceptance: unit tests + JSON round-trip (FR-11)
