@@ -22,9 +22,25 @@ identifier.
 
 ## Planned
 
-### General
+### Remaining prompt components (raw.md §3.1)
 
-- [ ] T008 - Implement render.Renderer + OpenAI adapter + RenderReport — acceptance: AS-4 passes
+- [ ] T015 - Implement `frame` package (Frame, FrameMode, InferenceRule) — acceptance: unit tests + JSON round-trip (FR-11)
+- [ ] T016 - Implement `audience` package (Audience) — acceptance: unit tests + JSON round-trip (FR-11)
+- [ ] T017 - Implement `examples` package (Example, AntiExample, Coverage) — acceptance: unit tests
+- [ ] T018 - Implement `reasoning` package (ReasoningLevel) — acceptance: unit tests + JSON round-trip (FR-11)
+- [ ] T019 - Implement `fallback` package (FallbackPolicy) — acceptance: unit tests + JSON round-trip (FR-11)
+- [ ] T020 - Implement `generation` package (GenerationParams) — acceptance: unit tests + JSON round-trip (FR-11)
+
+### Integration & wiring
+
+- [ ] T021 - Extend `prompt.Prompt` with the remaining components (Frame, Audience, Constraints, Examples, Negative, Reasoning, Fallback, Generation) — acceptance: FR-01 + JSON round-trip (FR-11)
+- [ ] T022 - Extend `measure` registry with the new component measures (L_F, L_A, L_E, L_N, L_R, L_B, L_Theta) — acceptance: table-driven tests
+- [ ] T023 - Extend `loss` Weights and Regularizer to every component (derive |K|, |E| from the prompt) — acceptance: aggregate test
+- [ ] T024 - Extend `render/openai` to project every prompt section — acceptance: RenderReport.Missing empty
+- [ ] T025 - Implement `render/anthro` Anthropic-style adapter — acceptance: implements render.Renderer
+
+### Interfaces, examples & docs
+
 - [ ] T009 - Implement judge adapter (interface + stub) — acceptance: Mock judge test
 - [ ] T010 - Implement optimize/greedy reference optimizer — acceptance: AS-5 passes
 - [ ] T011 - Write integration example: style/tone regression on toy dataset — acceptance: CI green
@@ -43,3 +59,4 @@ identifier.
 - [X] T005 - Implement prompt.Prompt root type with JSON tags — acceptance: json.RoundTrip test
 - [X] T006 - Implement measure.Measure for every component — acceptance: Table-driven tests
 - [X] T007 - Implement loss.Composite and Regularizer — acceptance: AS-1..AS-3 aggregate
+- [X] T008 - Implement render.Renderer + OpenAI adapter + RenderReport — acceptance: AS-4 passes

@@ -340,3 +340,69 @@ aggregate) was implemented and independently verified by the TeamLead
 
 List of tasks: T007.
 
+## 2026-12-02 — T008: render.Renderer and OpenAI adapter accepted
+
+T008 (Implement `render.Renderer` + OpenAI adapter + `RenderReport`; acceptance:
+AS-4) was implemented and independently verified by the TeamLead
+(`go build ./...` clean; `go test ./... -count=1` all green across 12 packages;
+`go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues.";
+`TestRenderAS4` passes). Accepted decisions:
+
+- New package `render`: the provider-agnostic `Renderer` interface (exact §5.1
+  signature), `Payload`, `Message`, `RenderReport{Projected, Missing}` and the
+  canonical component-name constants (task, context, style, tone, output, meta),
+  all JSON-tagged (FR-11).
+- New package `render/openai`: an OpenAI-style adapter (constructor `New`,
+  functional `WithModel`, `DefaultModel`) with a compile-time
+  `var _ render.Renderer` assertion and no provider-SDK or third-party import
+  (FR-12). Rendering is deterministic: sections are emitted in canonical order
+  and style/tone axes and task params are sorted (P7).
+- AS-4 is pinned by `TestRenderAS4`: a fully-populated prompt renders to a
+  payload whose `messages[0].content` carries every non-empty section, with an
+  empty `RenderReport.Missing`.
+- Accepted deviation: AS-4's literal `Prompt.Render(openaiRenderer)` is not
+  implemented because a `Render` method on `prompt.Prompt` taking a
+  `render.Renderer` would create a `prompt` ← `render` import cycle; the §5.1
+  interface is used instead (`openai.New().Render(ctx, p)`) and the scenario is
+  demonstrated through the adapter.
+- TDD note: the RED was a build failure (the new packages had no non-test
+  source), which is the expected failure for a brand-new package.
+
+List of tasks: T008.
+
+## 2026-12-02 — Roadmap: implement the full prompt record (remaining components)
+
+Decision: qi-prompt targets the complete typed record of raw.md §3.1 — Task,
+Context, Frame, Audience, Style, Tone, Constraints, Output, Examples, Negative,
+Reasoning, Fallback, Generation, Meta — not the implemented subset. The current
+packages (vector, task, context, style, tone, output, constraints, prompt,
+measure, loss, render, render/openai) cover only Task, Context, Style, Tone,
+Constraints, Output and Meta; the draft's remaining components have no package,
+are absent from `prompt.Prompt`, and had no task in the original T001–T012 plan
+(the open gap recorded under T005). This entry schedules them and their
+integration.
+
+Phases (every task: TDD per constitution §II; FR-11 JSON tags; P7 determinism):
+
+- Phase 2 — remaining component packages (independent, parallelizable):
+  T015 `frame`, T016 `audience`, T017 `examples` (Example, AntiExample,
+  Coverage), T018 `reasoning`, T019 `fallback`, T020 `generation`.
+- Phase 3 — integration & wiring (ordered): T021 extends `prompt.Prompt` with the
+  remaining fields (FR-01, serialization FR-11); T022 adds the per-component
+  measures for the §4.3 losses L_F, L_A, L_E, L_N, L_R, L_B and L_Theta; T023
+  extends `loss.Weights` and `Regularizer` to every component and derives |K| and
+  |E| from the prompt (retiring the T007 `Counts`/`Composite.Constraints`
+  deviations); T024 makes `render/openai` project every section (empty
+  `RenderReport.Missing`); T025 adds the `render/anthro` adapter (raw.md §5).
+- Phase 4 — interfaces, examples & docs: the existing T009 (judge), T010
+  (optimizer, depends on T023), T011 (integration example), T012 (godoc math.md).
+
+Dependencies: T021 depends on T015–T020 and T004; T022 on T021; T023 on T022;
+T024 on T021; T025 on T021; T010 on T023; T011 on T010. T009 is independent.
+
+Actions: added T015–T025 to `.opencode/docs/tasks.md` under the new "Remaining
+prompt components" and "Integration & wiring" groups; regrouped T009–T012 under
+"Interfaces, examples & docs".
+
+List of tasks: T015, T016, T017, T018, T019, T020, T021, T022, T023, T024, T025.
+
