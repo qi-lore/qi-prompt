@@ -229,3 +229,34 @@ independently verified by the TeamLead (`go test ./... -count=1` green across al
   `loss.Composite` (T007) consumes `L_K`.
 
 List of tasks: T004.
+
+## 2026-12-02 — T005: prompt.Prompt root type accepted
+
+T005 (Implement the prompt.Prompt root type with JSON tags) was implemented and
+independently verified by the TeamLead (`go build ./...` ok;
+`go test ./... -count=1` all green; `go vet ./...` clean; `gofmt -l .` empty;
+`make verify` exit 0, "0 issues."; a JSON round-trip test proves lossless
+persistence). Accepted decisions:
+
+- New package `prompt` defining `Meta{ID, Version string; Tags []string}` and the
+  root record `Prompt`, composing the components already present as their own
+  packages: `Task task.Task`, `Context context.Context` (import aliased `ctxpkg`
+  because the package name collides with the standard library), `Style
+  style.Style`, `Tone tone.Tone`, `Output output.OutputSpec` and `Meta Meta` — each
+  with the JSON tag from `raw.md` §3.1 (`task`, `context`, `style`, `tone`,
+  `output`, `meta`), satisfying FR-11.
+- Acceptance is the spec's json round-trip: `TestPromptJSONRoundTrip` marshals a
+  fully-populated `Prompt`, unmarshals it and asserts deep equality; a `Meta`
+  round-trip test covers the identifier.
+- Accepted deviation (scope): `Prompt` composes only the components that exist on
+  `dev`; the remaining `raw.md` §3.1 components — `Constraints`, `Frame`,
+  `Audience`, `Examples`, `Negative`, `Reasoning`, `Fallback` and `Generation` —
+  are deferred. `Constraints` is deferred (T004 landed but is not yet wired into
+  `Prompt`); the others have no component package yet.
+- Open/plan gap: `raw.md` §6 (the ordered build plan, T001–T012) contains no task
+  for Frame, Audience, Examples, Negative, Reasoning, Fallback or Generation, so
+  those components have neither a package nor a task; the remaining `Prompt`
+  fields cannot be completed until they are scheduled.
+
+List of tasks: T005.
+
