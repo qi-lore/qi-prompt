@@ -418,3 +418,14 @@ T015 (Implement `frame` package — `Frame`, `FrameMode`, `InferenceRule`; accep
 
 List of tasks: T015.
 
+## 2026-12-03 — T016: audience package accepted
+
+T016 (Implement `audience` package — `Audience`; acceptance: unit tests + JSON round-trip, FR-11) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 14 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; the JSON round-trip test proves lossless persistence). Accepted decisions:
+
+- New package `audience`: `Audience{Expertise float64; Goals []string; Language string; Constraints []string}` (raw.md §3.2) with JSON tags `expertise`/`goals`/`language`/`constraints` (FR-11), so an Audience persists and reloads without loss.
+- TDD note: the RED was a build failure (the new package had no non-test source), the expected failure for a brand-new package (same pattern as T008/T015).
+- Wire format: `Expertise` persists as a float; `Goals` and `Constraints` as arrays (null when empty), consistent with the other slice fields.
+- Open/deferred: `Audience` is not yet a field of `prompt.Prompt` (wiring is T021); P8 `Testable()` is not implemented, consistent with the other component packages.
+
+List of tasks: T016.
+
