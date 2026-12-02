@@ -114,6 +114,25 @@ AS-2) was implemented and independently verified by the TeamLead
   (e.g. `pattern`, `minimum`, `oneOf`) validates more permissively than a full
   validator.
 
+## 2026-12-02 — Guideline: package file count is not a goal
+
+Recorded after a Coder reflection treated "one .go file per package" as a project
+convention. No such convention exists: `raw.md` §5 specifies the package
+(directory) layout only, and nothing in the constitution, README, Makefile or
+`.qi-project.yaml` mandates a file per package.
+
+Guideline for future work:
+
+- One implementation file per package is fine when the package stays easy to read
+  and navigate; prefer it for small packages.
+- File count is NOT a goal. Do not consolidate or split files solely to satisfy an
+  implicit "one file per package" rule.
+- When a single implementation file grows large or mixes distinct concerns, split
+  the package across multiple files by concern; when the package is tiny, a single
+  file is preferred.
+- Cite this guideline instead of inferring a convention from the current state of
+  the code.
+
 ## 2026-12-02 — T014: CI Go quality workflow accepted
 
 T014 (Create the GitHub Actions CI workflow with the standard Go quality gate,
