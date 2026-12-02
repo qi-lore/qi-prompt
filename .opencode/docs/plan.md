@@ -429,3 +429,16 @@ T016 (Implement `audience` package — `Audience`; acceptance: unit tests + JSON
 
 List of tasks: T016.
 
+## 2026-12-03 — T017: examples package accepted
+
+T017 (Implement the `examples` package — `Example`, `AntiExample`, `Coverage`; acceptance: unit tests) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 15 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; the JSON round-trip tests prove lossless persistence). Accepted decisions:
+
+- New package `examples`: `Example{In, Out string; Tags []string}` (JSON `in`/`out`/`tags`) and `AntiExample{Text, Why string; Tags []string}` (JSON `text`/`why`/`tags`), per raw.md §3.2, so both persist and reload without loss (FR-11).
+- `Coverage(candidate, reference []string) float64` returns the fraction of the distinct reference tags present in the candidate set, in [0,1]: `|distinct(ref) ∩ distinct(cand)| / |distinct(ref)|`. It is the v0.1 heuristic behind L_E = 1 − Coverage(E, E*) and L_N = 1 − Coverage(N, N*) (raw.md §4.3). Pure and deterministic (P7).
+- Accepted deviation: raw.md's notation `Coverage(E, E*)`/`Coverage(N, N*)` takes the example sets; since `Example` and `AntiExample` are distinct types whose only shared coverage mechanism is `Tags`, the function is defined over the tag slices (candidate, reference). The T022 `L_E`/`L_N` measures will extract tags from the sets.
+- Accepted convention: an empty reference yields `Coverage = 1.0` (nothing to cover ⇒ L_E = L_N = 0), mirroring the `constraints.Loss` empty-set convention; an empty candidate against a non-empty reference yields 0.0. Candidate tags beyond the reference are not penalised (a superset scores 1.0); duplicates and order never affect the result.
+- TDD note: the RED was a build failure (the new package had no non-test source), the expected failure for a brand-new package (same pattern as T008/T015/T016).
+- Open/deferred: v0.1 coverage is tag-only and does not compare `In`/`Out`/`Text` content; content-based coverage is a separate, additive change. `Example`/`AntiExample` are not yet fields of `prompt.Prompt` (wiring is T021); P8 `Testable()` is not implemented, consistent with the other component packages.
+
+List of tasks: T017.
+
