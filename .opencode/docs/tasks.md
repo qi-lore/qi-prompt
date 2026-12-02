@@ -41,3 +41,4 @@ identifier.
 
 - [X] T001 - Implement style.Vector, tone.Vector, Distance (cosine/L2), Normalize — acceptance: AS-1 passes
 - [X] T002 - Implement Task, Intent, Context.Fact, Sufficiency — acceptance: Unit tests
+- [X] T014 - Create GitHub Actions CI workflow (Go quality gate: build, test, race, fmt-check, vet, golangci-lint) — acceptance: actionlint clean; make verify green
