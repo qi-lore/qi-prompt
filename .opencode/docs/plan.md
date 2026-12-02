@@ -442,3 +442,15 @@ T017 (Implement the `examples` package — `Example`, `AntiExample`, `Coverage`;
 
 List of tasks: T017.
 
+## 2026-12-03 — T018: reasoning package accepted
+
+T018 (Implement the `reasoning` package — `ReasoningLevel`; acceptance: unit tests + JSON round-trip, FR-11) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 16 packages; `go vet ./...` clean; `gofmt -l .` empty; the JSON round-trip test proves lossless persistence). Accepted decisions:
+
+- New package `reasoning`: `ReasoningLevel int` ordinal enum with `ReasoningNone = 0`, `ReasoningBrief = 1`, `ReasoningFull = 2`, `ReasoningTree = 3` (raw.md §3.2, §4.1: R ∈ {0,1,2,3} = None/Brief/Full/Tree), plus a `String()` returning the lower-case canonical names ("none"/"brief"/"full"/"tree") and "unknown" for out-of-range values.
+- Accepted deviation: `ReasoningNone` is the zero value, so the enum starts at 0 rather than 1. qi-lore-go-style's "enums should start at 1" rule is a should-rule and yields to the spec's explicit ordinal in §4.1; an unset zero value is intentionally indistinguishable from None, which is a real level. No separate Unknown sentinel is added; out-of-range values still surface as "unknown" via String().
+- Wire format: `ReasoningLevel` persists as its integer (no JSON tag of its own), consistent with `task.Intent`, `output.Format` and `frame.FrameMode`; a `prompt.Prompt`-shaped `{"reasoning":3}` round-trips without loss (FR-11).
+- TDD note: the RED was a build failure (the new package had no non-test source), the expected failure for a brand-new package (same pattern as T008/T015/T016/T017).
+- Open/deferred: `Reasoning` is not yet a field of `prompt.Prompt` (wiring is T021); P8 `Testable()` is not implemented, consistent with the other component packages.
+
+List of tasks: T018.
+
