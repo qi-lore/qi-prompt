@@ -22,10 +22,6 @@ identifier.
 
 ## Planned
 
-### Remaining prompt components (raw.md §3.1)
-
-- [ ] T020 - Implement `generation` package (GenerationParams) — acceptance: unit tests + JSON round-trip (FR-11)
-
 ### Integration & wiring
 
 - [ ] T021 - Extend `prompt.Prompt` with the remaining components (Frame, Audience, Constraints, Examples, Negative, Reasoning, Fallback, Generation) — acceptance: FR-01 + JSON round-trip (FR-11)
@@ -60,3 +56,4 @@ identifier.
 - [X] T017 - Implement `examples` package (Example, AntiExample, Coverage) — acceptance: unit tests
 - [X] T018 - Implement `reasoning` package (ReasoningLevel) — acceptance: unit tests + JSON round-trip (FR-11)
 - [X] T019 - Implement `fallback` package (FallbackPolicy) — acceptance: unit tests + JSON round-trip (FR-11)
+- [X] T020 - Implement `generation` package (GenerationParams) — acceptance: unit tests + JSON round-trip (FR-11)
