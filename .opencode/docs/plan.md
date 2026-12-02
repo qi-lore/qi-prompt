@@ -486,3 +486,17 @@ so the docs tree holds the specification next to the constitution, plan and task
 registry. The plans, `application.md` and the code comments reference these files
 by bare name (`raw.md §3.1`), not by path, so no references needed updating. Pure
 relocation: no code, task or behaviour change.
+
+## 2026-12-03 — T021: full typed prompt record accepted
+
+T021 (Extend `prompt.Prompt` with the remaining components — Frame, Audience, Constraints, Examples, Negative, Reasoning, Fallback, Generation; acceptance: FR-01 + JSON round-trip, FR-11) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 18 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; `TestPromptFields` pins the 14 §3.1 fields and tags; `TestPromptJSONRoundTrip` proves lossless persistence). Accepted decisions:
+
+- `prompt.Prompt` now composes all 14 `raw.md` §3.1 components in spec order: Task, Context, Frame, Audience, Style, Tone, Constraints, Output, Examples, Negative, Reasoning, Fallback, Generation, Meta; each field keeps its §3.1 JSON tag (FR-11), completing FR-01.
+- Field types use the existing in-repo packages: `frame.Frame`, `audience.Audience`, `[]constraints.Predicate`, `[]examples.Example`, `[]examples.AntiExample`, `reasoning.ReasoningLevel`, `fallback.FallbackPolicy`, `generation.GenerationParams`; `context` stays import-aliased `ctxpkg` (stdlib collision).
+- No import cycle: none of the composed component packages imports `prompt` (or `measure`).
+- FR-01 is pinned by `TestPromptFields` (reflects over `Prompt`: exactly the 14 §3.1 fields, in order, each with its exact JSON tag); FR-11 by the extended `TestPromptJSONRoundTrip` populated with every component.
+- Accepted test technique: `constraints.Predicate` carries an `Eval func(string) bool`; `reflect.DeepEqual` never equates two non-nil funcs and a nil `Eval` is rebuilt to non-nil on unmarshal, so the round-trip test compares the record with predicate funcs normalized to their persisted `Name`, then separately asserts each restored predicate's `Name` matches and its `Eval` is non-nil. The persisted representation (the registry name) round-trips faithfully; the check is not weakened.
+- TDD note: the RED was a build failure (the struct literal named the not-yet-existent fields), the expected failure for this additive change.
+- Open/deferred: T022 (per-component measures L_F, L_A, L_E, L_N, L_R, L_B, L_Theta) and T023 (loss/Regularizer wiring, deriving |K|/|E| from the prompt) remain; P8 `Testable()` is not implemented, consistent with the other components.
+
+List of tasks: T021.
