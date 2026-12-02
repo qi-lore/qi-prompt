@@ -133,6 +133,21 @@ Guideline for future work:
 - Cite this guideline instead of inferring a convention from the current state of
   the code.
 
+## 2026-12-02 — Position the library; spec §2.1 gap claim is dated
+
+Captured the practical application, usage and competitive context in
+`.opencode/docs/application.md`. Key finding: the problem statement in `raw.md`
+§2.1 ("None [of the Go prompt libraries] unifies … optimizer-agnostic search") is
+dated as of 2026 — DSPy-Go (`XiaoConstantine/dspy-go`) already implements prompt
+optimization in Go (including GEPA), and promptr (`zkrebbekx/promptr`) and BAML
+already provide typed prompts / structured output in Go.
+
+Decision: keep the differentiation as the typed prompt record + composite
+per-component loss + optimizer-agnostic interface, but do NOT argue it from "no Go
+library optimizes prompts". `raw.md` §2.1 and any scope rationale that leans on it
+SHOULD be revised the next time the spec is touched. The constitution does not
+depend on §2.1 and is unaffected.
+
 ## 2026-12-02 — T014: CI Go quality workflow accepted
 
 T014 (Create the GitHub Actions CI workflow with the standard Go quality gate,
