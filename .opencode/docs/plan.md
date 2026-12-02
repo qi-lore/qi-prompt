@@ -500,3 +500,36 @@ T021 (Extend `prompt.Prompt` with the remaining components — Frame, Audience, 
 - Open/deferred: T022 (per-component measures L_F, L_A, L_E, L_N, L_R, L_B, L_Theta) and T023 (loss/Regularizer wiring, deriving |K|/|E| from the prompt) remain; P8 `Testable()` is not implemented, consistent with the other components.
 
 List of tasks: T021.
+
+## 2026-12-03 — T022: measure registry extended to the remaining components accepted
+
+T022 (Extend the `measure` registry with the new component measures — L_F, L_A,
+L_E, L_N, L_R, L_B, L_Theta; acceptance: table-driven tests) was implemented and
+independently verified by the TeamLead (`gofmt -l .` empty; `go test ./...
+-count=1` all green across 18 packages; `go vet ./...` clean; `make verify` exit
+0, "0 issues."; only `measure/measure.go` and `measure/measure_test.go`
+changed). Accepted decisions:
+
+- Added seven registry keys — `NameFrame="frame"`, `NameAudience="audience"`,
+  `NameExamples="examples"`, `NameNegative="negative"`, `NameReasoning="reasoning"`,
+  `NameFallback="fallback"`, `NameGeneration="generation"` — each equal to the
+  component's `prompt.Prompt` JSON tag, bringing the registry to 12 keys.
+- Seven measures per spec §4.3, following the existing `measureFunc`/registry
+  pattern (pure, deterministic, ctx-ignoring, descriptive nil-ref error naming
+  the component): L_F = 1[F.Mode ≠ F*.Mode]; L_E = 1 − `examples.Coverage` over
+  the concatenated example `Tags`; L_N = 1 − `examples.Coverage` over the
+  concatenated anti-example `Tags`; L_R = |R − R*| / 3; L_B = 1[B ≠ B*]
+  (structural equality of the string-only `FallbackPolicy`).
+- Accepted deviation (L_A): §4.3 defines L_A = ‖A − A*‖₂ "on shared axes"; the
+  v0.1 Audience has exactly one continuous axis (Expertise ∈ [0,1]), so this
+  reduces to |A.Expertise − A*.Expertise|. The categorical Goals, Language and
+  Constraints are not folded in and are deferred.
+- Accepted deviation (L_Θ): the spec fixes only "e.g. |τ − τ*|"; implemented as
+  the equally-weighted mean absolute difference over the six continuous scalars
+  (Temperature, TopP, TopK, FrequencyPenalty, PresencePenalty, MaxTokens),
+  (Σ|gᵢ − g*ᵢ|)/6; `Stop` is categorical and excluded.
+- Open/deferred: the `constraints` component (response-conditioned L_K) has no
+  prompt-vs-reference measure; loss wiring for every component (incl. deriving
+  |K|/|E| from the prompt) remains T023.
+
+List of tasks: T022.
