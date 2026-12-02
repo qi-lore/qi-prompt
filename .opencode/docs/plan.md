@@ -478,3 +478,11 @@ T020 (Implement the `generation` package — `GenerationParams`; acceptance: uni
 
 List of tasks: T020.
 
+## 2026-12-03 — Housekeeping: move the project drafts under .opencode/docs
+
+Moved the two source drafts — `constitution-draft.md` (the constitution source)
+and `raw.md` (the project spec) — from the repository root into `.opencode/docs/`,
+so the docs tree holds the specification next to the constitution, plan and task
+registry. The plans, `application.md` and the code comments reference these files
+by bare name (`raw.md §3.1`), not by path, so no references needed updating. Pure
+relocation: no code, task or behaviour change.
