@@ -466,3 +466,15 @@ T019 (Implement the `fallback` package — `FallbackPolicy`; acceptance: unit te
 
 List of tasks: T019.
 
+## 2026-12-03 — T020: generation package accepted
+
+T020 (Implement the `generation` package — `GenerationParams`; acceptance: unit tests + JSON round-trip, FR-11) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 18 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; the JSON round-trip tests prove lossless persistence). Accepted decisions:
+
+- New package `generation`: `GenerationParams{Temperature, TopP, TopK, FrequencyPenalty, PresencePenalty float64; MaxTokens int; Stop []string}` (raw.md §3.2 line 129) with JSON tags `temperature`/`top_p`/`top_k`/`frequency_penalty`/`presence_penalty`/`max_tokens`/`stop` (FR-11), so a GenerationParams persists and reloads without loss.
+- Accepted decision: `TopK` is typed `float64` strictly per the authoritative spec (§3.2), even though an integer would be more natural for a token-count bound; following the spec literally keeps the typed record faithful to raw.md. A later spec revision to `int` would be a breaking type change.
+- Wire format: the scalars persist as numbers, MaxTokens as an integer, and Stop as a JSON array; empty and populated values both round-trip (`nil` Stop serialises as `null`).
+- TDD note: the RED was a build failure (the new package had no non-test source), the expected failure for a brand-new package (same pattern as T008/T015–T019).
+- Open/deferred: `Generation` is not yet a field of `prompt.Prompt` (wiring is T021); the `L_Theta` measure/loss wiring is T022; P8 `Testable()` is not implemented, consistent with the other component packages.
+
+List of tasks: T020.
+
