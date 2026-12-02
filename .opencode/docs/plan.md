@@ -302,3 +302,41 @@ AS-1 style inputs return √0.13 ≈ 0.360555). Accepted decisions:
 
 List of tasks: T006.
 
+## 2026-12-02 — T007: loss.Composite and Regularizer accepted
+
+T007 (Implement `loss.Composite` and `Regularizer`; acceptance: AS-1..AS-3
+aggregate) was implemented and independently verified by the TeamLead
+(`go test ./... -count=1` all green across 10 packages; `go vet ./...` clean;
+`gofmt -l .` empty; `make verify` exit 0, "0 issues."; the AS-1..AS-3 aggregate
+`a·√0.13 + b·1.0 + c·0.5 + λ·Ω(P)` matches within 1e-9). Accepted decisions:
+
+- New package `loss` implementing the §4.4 composite objective
+  `L(P) = Σᵢ wᵢ·Lᵢ(P, P*) + λ·Ω(P)`.
+- `Weights` holds the non-negative per-component weights (FR-04); the
+  task/context/style/tone keys are the `measure` registry constants and `format`
+  and `constraints` name the response-conditioned terms the registry does not
+  cover. `Weights.Validate()` rejects a negative weight, naming the component
+  (`wᵢ ≥ 0`, §4.4).
+- `Composite{Weights, Lambda, Regularizer, Constraints []constraints.Predicate}`
+  with `Eval(ctx, p, ref, response)`: it sums the weighted component losses —
+  task/context/style/tone via `measure.Lookup` (L_S carries AS-1), format via
+  `p.Output.StructDist` (L_O, AS-2), constraints via `constraints.Loss` (L_K,
+  AS-3) — then adds `λ·Ω(P)`. A zero-weighted term is skipped, so a
+  reference-dependent measure is only invoked (and only errors on a nil ref) when
+  its term is present. Pure and deterministic (P7).
+- Accepted deviation: `Composite` carries its own `Constraints []Predicate`
+  because `prompt.Prompt` has no Constraints/Examples fields (deferred by T005).
+- `Regularizer{Alpha, Beta, Gamma}` evaluates `Ω(P) = α·tokens(P) + β·|K| + γ·|E|`
+  (§4.4); `TokenCount(p)` is a deterministic whitespace-word proxy over the
+  prompt's textual content (real BPE is NG3, deferred), and `|K|`/`|E|` come from
+  an explicit `Counts` input (default 0) since `prompt.Prompt` carries neither a
+  constraint nor an example set.
+- Accepted deviation: the response-conditioned L_O/L_K wiring deferred by T003 and
+  T006 is realized here; the registry's prompt-vs-reference `output` measure
+  remains distinct from the `format` key's `StructDist`.
+- Open/deferred: an `output` (prompt-vs-reference) weight and a generalized
+  response-conditioned wiring for the remaining components may be added when
+  T008–T010 need them.
+
+List of tasks: T007.
+
