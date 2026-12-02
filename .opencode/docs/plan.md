@@ -79,3 +79,28 @@ tests) was implemented and independently verified by the TeamLead
   "length" of `raw.md`'s parenthetical v0.1 heuristic.
 - Open/deferred: `Sufficiency` is not yet task-conditioned (`Sufficiency(C|T)`,
   `raw.md` §4.3); revisit when a concrete need appears.
+
+## 2026-12-02 — T014: CI Go quality workflow accepted
+
+T014 (Create the GitHub Actions CI workflow with the standard Go quality gate,
+including golangci-lint) was implemented and independently verified by the
+TeamLead (`actionlint .github/workflows/ci.yml` exit 0; YAML parses; `make verify`
+exit 0, "0 issues."; `git status` shows only the new file). Accepted decisions:
+
+- New file `.github/workflows/ci.yml` — the path the git policy names as the CI
+  entry point.
+- Triggers: `push` and `pull_request` on `main` and `dev`, plus
+  `workflow_dispatch`; top-level `permissions: contents: read`; a `concurrency`
+  group keyed on `workflow`+`ref` with `cancel-in-progress: true`.
+- The job reuses the Makefile as the single source of truth: `make test`,
+  `make race`, `make fmt-check`, `make vet`, plus `go build ./...`, and lints via
+  `golangci/golangci-lint-action@v9` (golangci-lint v2.15.0).
+- Pinned: `actions/checkout@v7`, `actions/setup-go@v7` (`go-version-file: go.mod`,
+  `cache: true`), `golangci/golangci-lint-action@v9`, golangci-lint `v2.15.0`.
+- Deliberate scope: the workflow enforces the Go quality gate only. The
+  commit-message / branch-target checks the git policy mentions are NOT included
+  yet (deferred, pending a decision).
+- Branch `chore/ci-go-quality-workflow` is based on `dev` (56ea87c), which does
+  not contain the unmerged T013 record; T014 is therefore recorded here after T002.
+
+List of tasks: T014.
