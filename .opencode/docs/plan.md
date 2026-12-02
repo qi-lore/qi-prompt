@@ -194,3 +194,38 @@ exit 0, "0 issues."; `git status` shows only the new file). Accepted decisions:
   not contain the unmerged T013 record; T014 is therefore recorded here after T002.
 
 List of tasks: T014.
+
+## 2026-12-02 — T004: constraints Predicate, registry and L_K accepted
+
+T004 (Implement `constraints.Predicate` and the named-predicate registry
+(`no_hedging`, `must_cite`, …); acceptance AS-3) was implemented and
+independently verified by the TeamLead (`go test ./... -count=1` green across all
+7 packages; `go vet ./...` clean; `gofmt -l .` empty; `make verify` exit 0,
+"0 issues."; AS-3 passes). Accepted decisions:
+
+- New package `constraints`: `Predicate{Name string; Eval func(string) bool}`
+  (`Eval` true = satisfied, false = violation); a `builtins` registry with
+  `no_hedging` and `must_cite`; `Lookup(name) (Predicate, bool)` and
+  `FromNames([]string) ([]Predicate, error)` (errors on the first unknown name,
+  preserving order).
+- `Loss(preds []Predicate, response string) float64` implements
+  `L_K = (1/m)·Σ 1[¬k_j(y)]` — the fraction of predicates violated, in [0,1]
+  (`raw.md` §4.3). The empty set yields `0.0` (the `m=0` case is undefined in the
+  spec: nothing to violate). A nil `Eval` is treated as violated (satisfaction
+  cannot be confirmed). Pure and deterministic (P7).
+- Persistence (FR-11): a func cannot be JSON-encoded, so a `Predicate` marshals
+  to its `Name` (`[]Predicate` → `["no_hedging","must_cite"]`) and unmarshals by
+  registry lookup, erroring on an unknown name; the registry is the source of
+  truth. Compile-time `json.Marshaler`/`json.Unmarshaler` assertions are present.
+- Predicates are deterministic regexps: `no_hedging` flags
+  `perhaps|maybe|possibly|probably|might|i think|it seems` at word boundaries;
+  `must_cite` requires a bracketed reference (`[...]`) or an `http(s)://` URL.
+- AS-3 interpretation: the acceptance response carries a citation
+  ("Perhaps the results are significant [1]."), so exactly one of the two
+  predicates is violated → `0.5`. A hedge-only response with no citation yields
+  `1.0`, covered by a separate test case.
+- Deferred/open: the registry is intentionally minimal (only `no_hedging`,
+  `must_cite`); no `Names()` enumeration API was added (YAGNI). Revisit when
+  `loss.Composite` (T007) consumes `L_K`.
+
+List of tasks: T004.
