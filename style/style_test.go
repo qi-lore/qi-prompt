@@ -12,12 +12,12 @@ import (
 
 // AS-1: the L2 distance between style {formality:0.7, technicality:0.8} and the
 // reference {formality:0.5, technicality:0.5} is ≈ 0.36.
-func TestVectorDistanceEuclideanAS1(t *testing.T) {
-	candidate := style.Vector{
+func TestStyleDistanceEuclideanAS1(t *testing.T) {
+	candidate := style.Style{
 		Axes:  map[string]float64{"formality": 0.7, "technicality": 0.8},
 		Range: vector.Unit01,
 	}
-	reference := style.Vector{
+	reference := style.Style{
 		Axes:  map[string]float64{"formality": 0.5, "technicality": 0.5},
 		Range: vector.Unit01,
 	}
@@ -33,8 +33,8 @@ func TestVectorDistanceEuclideanAS1(t *testing.T) {
 	}
 }
 
-func TestVectorNormalizeClampsToUnit01(t *testing.T) {
-	v := style.Vector{
+func TestStyleNormalizeClampsToUnit01(t *testing.T) {
+	v := style.Style{
 		Axes:  map[string]float64{"formality": 1.4, "technicality": -0.1},
 		Range: vector.Unit01,
 	}
@@ -46,9 +46,9 @@ func TestVectorNormalizeClampsToUnit01(t *testing.T) {
 	}
 }
 
-func TestVectorDistanceCosineIsSymmetric(t *testing.T) {
-	a := style.Vector{Axes: map[string]float64{"formality": 1, "technicality": 0}}
-	b := style.Vector{Axes: map[string]float64{"formality": 0, "technicality": 1}}
+func TestStyleDistanceCosineIsSymmetric(t *testing.T) {
+	a := style.Style{Axes: map[string]float64{"formality": 1, "technicality": 0}}
+	b := style.Style{Axes: map[string]float64{"formality": 0, "technicality": 1}}
 
 	ab, err := a.Distance(b, vector.Cosine)
 	if err != nil {
