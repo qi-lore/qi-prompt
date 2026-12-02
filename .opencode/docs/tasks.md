@@ -24,7 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T003 - Implement OutputSpec, JSON-schema validation, struct_dist — acceptance: AS-2 passes
 - [ ] T004 - Implement constraints.Predicate and registry (no_hedging, must_cite, ...) — acceptance: AS-3 passes
 - [ ] T005 - Implement prompt.Prompt root type with JSON tags — acceptance: json.RoundTrip test
 - [ ] T006 - Implement measure.Measure for every component — acceptance: Table-driven tests
@@ -41,4 +40,5 @@ identifier.
 
 - [X] T001 - Implement style.Vector, tone.Vector, Distance (cosine/L2), Normalize — acceptance: AS-1 passes
 - [X] T002 - Implement Task, Intent, Context.Fact, Sufficiency — acceptance: Unit tests
+- [X] T003 - Implement OutputSpec, JSON-schema validation, struct_dist — acceptance: AS-2 passes
 - [X] T014 - Create GitHub Actions CI workflow (Go quality gate: build, test, race, fmt-check, vet, golangci-lint) — acceptance: actionlint clean; make verify green
