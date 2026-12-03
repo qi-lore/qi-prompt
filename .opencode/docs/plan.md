@@ -764,3 +764,31 @@ math; `git status --short` shows only the new `doc.go`). Changed files:
   math after the change.
 
 List of tasks: T012.
+
+## 2026-12-03 — T027: README rewrite and supporting docs accepted
+
+T027 (Rewrite `README.md` and create the project's other documentation) was
+implemented on branch `chore/docs-rewrite-readme` and independently verified by
+the TeamLead (`make verify` exit 0, all 22 packages ok, `go vet` clean,
+`golangci-lint` "0 issues."). The README was rewritten by the user; the TeamLead
+formatted its mathematics as LaTeX (display `$$…$$` and inline `$…$`, matching
+`spec.md` §4) and rebuilt the `## TOC` with working chapter anchors. The
+community-health files were mirrored from the `qi-lore/qi-json2` reference.
+
+Actions:
+
+- Rebuilt `README.md`: repaired a flattened math paste into display equations
+  and a Markdown table, formatted every formula as LaTeX, and wrote a `## TOC`
+  linking every `##` section.
+- Added `CHANGELOG.md` (Keep a Changelog + SemVer; `[Unreleased]` and `[0.1.0]`).
+- Added `CONTRIBUTING.md` (toolchain, real Make targets, mandatory TDD,
+  Conventional Branch `dev`->`dev`, Conventional Commits, PR rules).
+- Added `CODE_OF_CONDUCT.md` (Contributor Covenant v2.1, verbatim from the
+  reference).
+- Added `.github/pull_request_template.md` and YAML issue forms
+  (`.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`) with
+  `config.yml` (`blank_issues_enabled: false`).
+- Deliberately omitted the reference's benchmark gate and commit-message CI
+  claim, which do not exist in this project.
+
+List of tasks: T027.

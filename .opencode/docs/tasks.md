@@ -22,7 +22,9 @@ identifier.
 
 ## Planned
 
-_None._
+### General
+
+- [X] T027 - Rewrite README.md and create other docs
 
 ## Completed
 

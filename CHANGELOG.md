@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-03
+
+### Added
+
+- A typed, measurable, and optimizable prompt record: `prompt.Prompt` composes
+  `task`, `context`, `frame`, `audience`, `style`, `tone`, `constraints`,
+  `output`, `examples` (including anti-examples), `reasoning`, `fallback`,
+  `generation`, and identifying metadata.
+- Continuous `style` and `tone` vectors over named axes, with cosine and
+  Euclidean `Distance` and axis `Normalize`.
+- A `measure` projection for every component, composed into a single weighted
+  `loss.Composite` objective with regularizers.
+- A provider-agnostic `render.Renderer` interface with OpenAI-style
+  (`render/openai`) and Anthropic-style (`render/anthro`) adapters, and a
+  `RenderReport` that names every component an adapter did not project.
+- A provider-agnostic `judge.Judge` interface with a deterministic `Stub`.
+- An `optimize.Optimizer` interface with a reference `optimize/greedy`
+  hill-climb.
+- JSON-Schema (subset) validation and structural distance in `output`.
+- Module-level godoc documenting the mathematical formulation (root `doc.go`).
+- A GitHub Actions Go quality-gate workflow and a developer `Makefile`.
+
+[Unreleased]: https://github.com/qi-lore/qi-prompt/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/qi-lore/qi-prompt/releases/tag/v0.1.0
