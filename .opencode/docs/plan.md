@@ -691,3 +691,33 @@ existing file touched). Accepted decisions:
 - Open/deferred: T011 (integration example) and T012 (godoc math.md) remain.
 
 List of tasks: T010.
+
+## 2026-12-03 — T011: integration example (style/tone regression) accepted
+
+T011 (Write integration example: style/tone regression on toy dataset;
+acceptance: CI green) was implemented on branch
+`feature/t011-style-tone-regression-example` and independently verified by the
+TeamLead (`gofmt -l .` empty; `go build ./...` ok; `go test ./... -count=1` all
+22 packages ok; `go test ./... -race -count=1` all ok; `go vet ./...` clean;
+`golangci-lint run` "0 issues."; `make verify` exit 0, "0 issues."; the runnable
+example passes). Changed files: `optimize/greedy/example_test.go` (new; no
+existing file touched). Accepted decisions:
+
+- New runnable godoc example `ExampleOptimizer_Run` (package `greedy_test`) on a
+  toy dataset: a reference prompt carrying style axes (unit range) and a tone
+  axis (signed range), a seed prompt offset from it, run through
+  `greedy.New().Run(ctx, seed, loss.Composite{Weights: loss.Weights{Style: 1,
+  Tone: 1}}, dataset)`. It prints `initial=1.11 final=0.00` — a strict style/tone
+  regression (`final < initial`), verified by the example's `// Output:` comment.
+- Uniquely-named `exampleStyleOf`/`exampleToneOf` helpers avoid redeclaring the
+  existing `styleOf`/`toneOf` helpers in `greedy_test.go` (same test package).
+- Placement rationale: a runnable example beside the API it demonstrates; a
+  module-root test-only package was rejected because it would leave the root
+  with no buildable package and break `go doc ./...` clean (T012's acceptance).
+- TDD: RED was the example's `// Output:` mismatch (the example ran, producing
+  `initial=1.11 final=0.00`, against a deliberately wrong comment), then GREEN
+  after correcting the comment to the observed output.
+- Deterministic (P7): only `context.Background()` and pure in-memory loss, so the
+  example output is stable.
+
+List of tasks: T011.
