@@ -646,3 +646,48 @@ files: `judge/judge.go` (new), `judge/judge_test.go` (new). Accepted decisions:
   if T011 needs response-varying scores it may add one.
 
 List of tasks: T009.
+
+## 2026-12-03 — T010: optimize/greedy reference optimizer accepted
+
+T010 (Implement the `optimize/greedy` reference optimizer — acceptance: AS-5
+passes) was implemented on branch `feature/t010-greedy-optimizer` and
+independently verified by the TeamLead (`gofmt -l .` empty; `go build ./...` ok;
+`go vet ./...` clean; `go test ./... -count=1` all 22 packages ok; `go test ./...
+-race -count=1` all ok; `golangci-lint run` "0 issues."; `make verify` exit 0,
+"0 issues."). Changed files: `optimize/optimize.go`, `optimize/optimize_test.go`,
+`optimize/greedy/greedy.go`, `optimize/greedy/greedy_test.go` (all new; no
+existing file touched). Accepted decisions:
+
+- New package `optimize` defines the boundary verbatim from spec §5.1:
+  `Optimizer.Run(ctx, prompt.Prompt, loss.Composite, Dataset) (prompt.Prompt,
+  LossSnapshot, error)`, plus the two spec-referenced-but-undefined types:
+  `Sample{Ref *prompt.Prompt; Response string}`, `Dataset{Samples []Sample}`, and
+  `LossSnapshot{Initial, Final float64; Steps int}`. `Dataset.Loss` is the
+  arithmetic mean of `l.Eval` over the samples (0 for an empty set), wrapping a
+  per-sample error so an invalid weight or a nil reference fails fast.
+- New package `optimize/greedy`: a deterministic greedy hill-climb. `New(opts...)`
+  with functional options (`WithStep` default 0.1, `WithMaxSteps` default 100)
+  that return errors for invalid arguments; pointer receiver; compile-time
+  `var _ optimize.Optimizer = (*Optimizer)(nil)`. Each step proposes ±step on
+  every coordinate — style axes (clamped [0,1]), tone axes (clamped [-1,1]),
+  audience expertise (clamped [0,1]), reasoning level (±1) — evaluates all,
+  adopts the single best strictly-improving move, and stops when none improves or
+  the budget is hit. It clones shared maps so the caller's prompt is never
+  mutated, never touches `Meta` (spec §7), and checks `ctx.Err()` each step.
+- AS-5 is pinned by `TestRunImprovesLoss`: on a toy dataset (a reference prompt
+  the candidate starts away from on style and tone, weighted Style=1, Tone=1) the
+  returned snapshot has `Final < Initial`, and the snapshot final equals the
+  recomputed loss of the returned prompt.
+- Accepted deviation: the optimizer searches only the numeric coordinates (style,
+  tone, audience expertise, reasoning level); generation parameters are not
+  varied in v0.1 (no spec-defined ranges). T011's toy example is style/tone
+  regression, which this covers.
+- Design choice (spec under-specifies): the shapes of `Dataset` and
+  `LossSnapshot` are the implementation's; both are JSON-tagged value types
+  (FR-11).
+- TDD: RED was the build failure of the new `optimize`/`optimize/greedy` packages
+  (no non-test source), the expected failure for brand-new packages (same pattern
+  as T008/T015–T025).
+- Open/deferred: T011 (integration example) and T012 (godoc math.md) remain.
+
+List of tasks: T010.

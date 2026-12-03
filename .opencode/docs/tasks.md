@@ -24,7 +24,6 @@ identifier.
 
 ### Interfaces, examples & docs
 
-- [ ] T010 - Implement optimize/greedy reference optimizer — acceptance: AS-5 passes
 - [ ] T011 - Write integration example: style/tone regression on toy dataset — acceptance: CI green
 - [ ] T012 - Document math.md in godoc — acceptance: go doc ./... clean
 
@@ -55,3 +54,4 @@ identifier.
 - [X] T026 - Use pointer receivers for every type that has methods, except non-compilable or anti-pattern cases — acceptance: build/test/vet/fmt/lint/race green; only the documented exclusions keep value receivers
 - [X] T025 - Implement `render/anthro` Anthropic-style adapter — acceptance: implements render.Renderer
 - [X] T009 - Implement judge adapter (interface + stub) — acceptance: Mock judge test
+- [X] T010 - Implement optimize/greedy reference optimizer — acceptance: AS-5 passes
