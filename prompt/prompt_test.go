@@ -1,5 +1,5 @@
 // Package prompt_test verifies the canonical typed prompt record: that a
-// fully-populated Prompt — one value of every component of raw.md §3.1 —
+// fully-populated Prompt — one value of every component of spec.md §3.1 —
 // survives a JSON marshal/unmarshal round trip unchanged (FR-11), that the
 // struct carries exactly the §3.1 fields in order, each with its JSON tag
 // (FR-01), and likewise for its Meta identifier.
@@ -39,7 +39,7 @@ func mustPredicates(t *testing.T, names []string) []constraints.Predicate {
 	return preds
 }
 
-// populatedPrompt returns a Prompt with every raw.md §3.1 component set to a
+// populatedPrompt returns a Prompt with every spec.md §3.1 component set to a
 // non-zero value, so a round trip exercises each field.
 func populatedPrompt(t *testing.T) prompt.Prompt {
 	t.Helper()
@@ -165,7 +165,7 @@ func TestPromptJSONRoundTrip(t *testing.T) {
 	}
 }
 
-// TestPromptFields pins FR-01: Prompt carries exactly the raw.md §3.1 fields,
+// TestPromptFields pins FR-01: Prompt carries exactly the spec.md §3.1 fields,
 // in that order, each with its spec JSON tag (FR-11).
 func TestPromptFields(t *testing.T) {
 	want := []struct {
@@ -190,7 +190,7 @@ func TestPromptFields(t *testing.T) {
 
 	typ := reflect.TypeOf(prompt.Prompt{})
 	if got := typ.NumField(); got != len(want) {
-		t.Fatalf("Prompt has %d fields, want %d (raw.md §3.1)", got, len(want))
+		t.Fatalf("Prompt has %d fields, want %d", got, len(want))
 	}
 
 	for i, w := range want {

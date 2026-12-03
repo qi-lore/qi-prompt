@@ -211,6 +211,6 @@ func TestPredicateNameHasJSONTag(t *testing.T) {
 		t.Fatal("Predicate has no Name field")
 	}
 	if tag := field.Tag.Get("json"); tag == "" {
-		t.Error("Predicate.Name has no json tag (FR-11)")
+		t.Error("Predicate.Name has no json tag")
 	}
 }

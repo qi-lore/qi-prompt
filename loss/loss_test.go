@@ -327,7 +327,7 @@ func TestCompositeEvalComponents(t *testing.T) {
 			want:    0.5,
 		},
 		{
-			name:    "AS-1 style",
+			name:    "style distance",
 			weights: loss.Weights{Style: 1},
 			p:       prompt.Prompt{Style: mustStyle(t, styleAxesAS1)},
 			ref:     &prompt.Prompt{Style: mustStyle(t, refStyleAxesAS1)},
@@ -397,21 +397,21 @@ func TestCompositeEvalComponents(t *testing.T) {
 			want:    0.1,
 		},
 		{
-			name:     "AS-2 format violated",
+			name:     "format violated",
 			weights:  loss.Weights{Format: 1},
 			p:        prompt.Prompt{Output: schemaSpec},
 			response: "not json",
 			want:     1,
 		},
 		{
-			name:     "AS-2 format satisfied",
+			name:     "format satisfied",
 			weights:  loss.Weights{Format: 1},
 			p:        prompt.Prompt{Output: schemaSpec},
 			response: `{"a":1}`,
 			want:     0,
 		},
 		{
-			name:     "AS-3 constraints",
+			name:     "constraint loss",
 			weights:  loss.Weights{Constraints: 1},
 			p:        prompt.Prompt{Constraints: mustPredicates(t, "no_hedging", "must_cite")},
 			response: "Perhaps the results are significant [1].",

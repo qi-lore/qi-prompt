@@ -99,7 +99,7 @@ project owns "the typed prompt record + composite loss."
 
 ## Open point: the spec's §2.1 gap claim is dated
 
-The problem statement in the spec (`raw.md` §2.1) asserts that no Go prompt
+The problem statement in the spec (`spec.md` §2.1) asserts that no Go prompt
 library unifies a typed record model, per-component measures, a composite loss and
 optimizer-agnostic search, and lists only string-oriented libraries. As of 2026
 this is **dated**: DSPy-Go already implements prompt optimization in Go (including
@@ -107,7 +107,7 @@ GEPA), and promptr/BAML already provide typed prompts / structured output in Go.
 
 The differentiation above still holds, but it must be argued from the **typed
 record + composite per-component loss** angle, not from "no Go library optimizes
-prompts". `raw.md` §2.1 (and any scope rationale that leans on it) should be
+prompts". `spec.md` §2.1 (and any scope rationale that leans on it) should be
 revised the next time the spec is touched. The constitution does not depend on
 §2.1 and is unaffected.
 

@@ -571,3 +571,43 @@ T026 (Use pointer receivers for every type that has methods, except non-compilab
 - No behaviour change and no exported API change beyond the receiver type; the one call site that needed an addressable receiver (`context/context_test.go`) was fixed.
 
 List of tasks: T026.
+
+## 2026-12-03 — T025: render/anthro adapter accepted
+
+T025 (Implement the `render/anthro` Anthropic-style adapter — acceptance: implements `render.Renderer`) was implemented on branch `feature/t025-render-anthro-adapter` and independently verified by the TeamLead (`gofmt -l .` empty; `go build ./...` ok; `go vet ./...` clean; `go test ./... -count=1` all 18 packages ok; `go test ./... -race -count=1` all ok; `golangci-lint run` "0 issues."; `make verify` exit 0, "0 issues."). Changed files: `render/sections.go` (new), `render/anthro/anthro.go` (new), `render/anthro/anthro_test.go` (new), `render/openai/openai.go` (slimmed to consume the shared API; its test `render/openai/openai_test.go` was left unmodified). Accepted decisions:
+
+- Shared prompt-section composition was extracted out of `render/openai` into the `render` package: exported `Section{Name, Fragment}` (JSON-tagged `name`/`fragment`), `Sections(prompt.Prompt) []Section`, `Join([]Section) string`, `BuildReport([]Section, string) RenderReport`, and a convenience `Project(prompt.Prompt) (string, RenderReport)`; the 14 per-component builders and helpers moved with it. Both `render/openai` and `render/anthro` now consume it.
+- New package `render/anthro`: an Anthropic-style adapter whose `Render` emits the compiled prompt as a single `system` message (`RoleSystem = "system"`), `DefaultModel = "claude-3-5-sonnet-20241022"` (overridable via `WithModel`), with `var _ render.Renderer = (*Renderer)(nil)`; dependency-free (FR-12) and deterministic (P7).
+- `render/openai` behaviour is unchanged (its test file is unmodified and still passes); public surface (`DefaultModel`, `RoleUser`, `New`, `WithModel`, `Option`, `Renderer`, `Render`) is unchanged.
+- No import cycle: no component package imports `render`; `render` now imports the component packages to compose sections.
+- TDD: RED was the build failure of the new `render/anthro` package (no non-test source), the expected failure for a brand-new package (same pattern as T008/T015–T024).
+- TeamLead surgical fix during review: added JSON tags (`json:"name"`, `json:"fragment"`) to the exported `render.Section` fields to satisfy FR-11 (every public type's fields are JSON-tagged across the repo); no behaviour change.
+
+List of tasks: T025.
+
+## 2026-12-03 — Spec reformatted and renamed raw.md → spec.md
+
+The project spec draft `.opencode/docs/raw.md` was reformatted and renamed to
+`.opencode/docs/spec.md`. The mathematical formulation (§4) is now written in
+LaTeX — inline `$…$` and display `$$…$$`, with `\begin{aligned}` for the
+component-loss set — replacing the symbol-per-line dump produced from a rendered
+source; the remaining sections use proper Markdown (fenced code blocks, tables).
+Alongside the rename, references to the design document were cleaned out of the
+code: comments are self-contained and test output no longer cites the spec. No
+behaviour change — the typed model, requirements and program logic are unchanged.
+
+Actions:
+
+- Renamed `.opencode/docs/raw.md` → `.opencode/docs/spec.md` (content otherwise
+  the reformatted draft).
+- Updated the live reference to the spec in `application.md` (`raw.md` →
+  `spec.md`).
+- Renamed `raw.md` → `spec.md` in code comments (`prompt/prompt.go`,
+  `prompt/prompt_test.go`).
+- Removed document identifiers (§X.Y, FR-xx, AS-x) from test output —
+  failure messages and subtest names (`constraints`, `loss`, `measure`,
+  `prompt`) — so no test message or subtest name references the spec.
+- Earlier entries in this log that cite `raw.md` are left as historical records
+  of the name then in use; they denote the same file, now `spec.md`.
+
+List of tasks: (none).
