@@ -52,7 +52,7 @@ type Vector struct {
 // bound; axes already inside are unchanged. A Vector with RangeUnknown is
 // returned unchanged. The result always owns a fresh Axes map, so v is not
 // modified.
-func (v Vector) Normalize() Vector {
+func (v *Vector) Normalize() Vector {
 	lo, hi, clamp := bounds(v.Range)
 
 	axes := make(map[string]float64, len(v.Axes))
@@ -70,12 +70,12 @@ func (v Vector) Normalize() Vector {
 // the union of their axes; an axis present in only one Vector contributes 0.0 on
 // the other side. Distance returns an error for an unknown metric, and for
 // Cosine distance when either Vector has zero length.
-func (v Vector) Distance(o Vector, m Metric) (float64, error) {
+func (v *Vector) Distance(o Vector, m Metric) (float64, error) {
 	switch m {
 	case Euclidean:
-		return euclidean(v, o), nil
+		return euclidean(*v, o), nil
 	case Cosine:
-		return cosine(v, o)
+		return cosine(*v, o)
 	default:
 		return 0, fmt.Errorf("vector: unsupported metric %d", int(m))
 	}

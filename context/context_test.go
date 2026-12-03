@@ -81,7 +81,8 @@ func TestContextJSONRoundTrip(t *testing.T) {
 }
 
 func TestSufficiencyEmptyIsZero(t *testing.T) {
-	if got := (ctxpkg.Context{}).Sufficiency(); got != 0 {
+	empty := ctxpkg.Context{}
+	if got := empty.Sufficiency(); got != 0 {
 		t.Errorf("empty Context Sufficiency() = %v, want 0", got)
 	}
 

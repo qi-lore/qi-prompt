@@ -73,7 +73,7 @@ type OutputSpec struct {
 // candidate response, in [0, 1]: 0.0 when the response satisfies the
 // specification, and 1.0 when it does not. It is the numeric projection the loss
 // composition consumes.
-func (o OutputSpec) StructDist(response string) float64 {
+func (o *OutputSpec) StructDist(response string) float64 {
 	if o.Validate(response) != nil {
 		return 1
 	}
@@ -90,7 +90,7 @@ func (o OutputSpec) StructDist(response string) float64 {
 //   - FormatSchema requires a well-formed JSON value that also satisfies Schema;
 //     it returns an error when Schema is nil.
 //   - FormatGrammar is not enforced in v0.1 and accepts every response.
-func (o OutputSpec) Validate(response string) error {
+func (o *OutputSpec) Validate(response string) error {
 	switch o.Format {
 	case FormatJSON:
 		_, err := decodeResponse(response)
@@ -148,7 +148,7 @@ func (s *Schema) ValidateJSON(response string) error {
 }
 
 // MarshalJSON encodes the schema as its underlying JSON document.
-func (s Schema) MarshalJSON() ([]byte, error) {
+func (s *Schema) MarshalJSON() ([]byte, error) {
 	if s.doc == nil {
 		return []byte("null"), nil
 	}

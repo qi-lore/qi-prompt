@@ -50,16 +50,17 @@ const freshnessTau = 30 * 24 * time.Hour
 // The weighted sum is clamped to [0, 1]. An empty or nil Context returns
 // exactly 0. Appending a fact whose Freshness is not newer than the current
 // newest never lowers the result.
-func (c Context) Sufficiency() float64 {
-	if len(c) == 0 {
+func (c *Context) Sufficiency() float64 {
+	facts := *c
+	if len(facts) == 0 {
 		return 0
 	}
 
 	totalWeight := 0.0
-	sources := make(map[string]struct{}, len(c))
-	newest := c[0].Freshness
+	sources := make(map[string]struct{}, len(facts))
+	newest := facts[0].Freshness
 
-	for _, f := range c {
+	for _, f := range facts {
 		if f.Weight > 0 {
 			totalWeight += f.Weight
 		}
@@ -70,7 +71,7 @@ func (c Context) Sufficiency() float64 {
 	}
 
 	recency := 0.0
-	for _, f := range c {
+	for _, f := range facts {
 		recency += math.Exp(-newest.Sub(f.Freshness).Hours() / freshnessTau.Hours())
 	}
 
