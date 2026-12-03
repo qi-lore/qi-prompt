@@ -24,8 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T028 - Increase test coverage to >= 96%   planned
-
 ## Completed
 
 ### General
@@ -57,3 +55,4 @@ identifier.
 - [X] T011 - Write integration example: style/tone regression on toy dataset — acceptance: CI green
 - [X] T012 - Document the mathematical formulation as module-level godoc (root doc.go, package qiprompt) — acceptance: go doc github.com/qi-lore/qi-prompt prints the math; build/test/vet/fmt/lint green
 - [X] T027 - Rewrite README.md and create other docs
+- [X] T028 - Increase test coverage to >= 96%   completed
