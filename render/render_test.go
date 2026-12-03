@@ -79,12 +79,24 @@ func TestComponentNames(t *testing.T) {
 	got := []string{
 		render.NameTask,
 		render.NameContext,
+		render.NameFrame,
+		render.NameAudience,
 		render.NameStyle,
 		render.NameTone,
+		render.NameConstraints,
 		render.NameOutput,
+		render.NameExamples,
+		render.NameNegative,
+		render.NameReasoning,
+		render.NameFallback,
+		render.NameGeneration,
 		render.NameMeta,
 	}
-	want := []string{"task", "context", "style", "tone", "output", "meta"}
+	want := []string{
+		"task", "context", "frame", "audience", "style", "tone",
+		"constraints", "output", "examples", "negative", "reasoning",
+		"fallback", "generation", "meta",
+	}
 	if !slices.Equal(got, want) {
 		t.Errorf("component names = %v, want %v", got, want)
 	}

@@ -12,9 +12,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/qi-lore/qi-prompt/audience"
+	"github.com/qi-lore/qi-prompt/constraints"
 	ctxpkg "github.com/qi-lore/qi-prompt/context"
+	"github.com/qi-lore/qi-prompt/examples"
+	"github.com/qi-lore/qi-prompt/fallback"
+	"github.com/qi-lore/qi-prompt/frame"
+	"github.com/qi-lore/qi-prompt/generation"
 	"github.com/qi-lore/qi-prompt/output"
 	"github.com/qi-lore/qi-prompt/prompt"
+	"github.com/qi-lore/qi-prompt/reasoning"
 	"github.com/qi-lore/qi-prompt/render"
 	"github.com/qi-lore/qi-prompt/render/openai"
 	"github.com/qi-lore/qi-prompt/style"
@@ -47,6 +54,18 @@ func fullPrompt() prompt.Prompt {
 				Freshness: time.Date(2026, 1, 1, 12, 30, 0, 0, time.UTC),
 			},
 		},
+		Frame: frame.Frame{
+			Mode: frame.FrameModeAnalytic,
+			Rules: []frame.InferenceRule{
+				{Name: "steelman", Description: "state the strongest opposing case first"},
+			},
+		},
+		Audience: audience.Audience{
+			Expertise:   0.8,
+			Goals:       []string{"clarity", "accuracy"},
+			Language:    "en-GB",
+			Constraints: []string{"no-jargon"},
+		},
 		Style: style.Style(vector.Vector{
 			Axes:  map[string]float64{"formality": 0.7, "technicality": 0.8},
 			Range: vector.Unit01,
@@ -55,9 +74,32 @@ func fullPrompt() prompt.Prompt {
 			Axes:  map[string]float64{"warmth": -0.2, "directness": 0.6},
 			Range: vector.UnitPM1,
 		}),
+		Constraints: []constraints.Predicate{
+			{Name: "no_hedging"},
+			{Name: "must_cite"},
+		},
 		Output: output.OutputSpec{
 			Format:    output.FormatJSON,
 			MaxTokens: 512,
+		},
+		Examples: []examples.Example{
+			{In: "extract total from invoice 1", Out: "{total: 42}", Tags: []string{"extract"}},
+		},
+		Negative: []examples.AntiExample{
+			{Text: "I think the total might be 42", Why: "hedges", Tags: []string{"no_hedging"}},
+		},
+		Reasoning: reasoning.ReasoningBrief,
+		Fallback: fallback.FallbackPolicy{
+			OnMissing:   "ask for the missing field",
+			OnAmbiguous: "assume the most likely reading",
+			OnRefuse:    "decline and explain",
+		},
+		Generation: generation.GenerationParams{
+			Temperature: 0.2,
+			TopP:        0.9,
+			TopK:        40,
+			MaxTokens:   256,
+			Stop:        []string{"<|end|>"},
 		},
 		Meta: prompt.Meta{
 			ID:      "extract-invoice",
@@ -72,9 +114,17 @@ func fullPrompt() prompt.Prompt {
 var canonicalProjected = []string{
 	render.NameTask,
 	render.NameContext,
+	render.NameFrame,
+	render.NameAudience,
 	render.NameStyle,
 	render.NameTone,
+	render.NameConstraints,
 	render.NameOutput,
+	render.NameExamples,
+	render.NameNegative,
+	render.NameReasoning,
+	render.NameFallback,
+	render.NameGeneration,
 	render.NameMeta,
 }
 
@@ -103,9 +153,20 @@ func TestRenderAS4(t *testing.T) {
 		"Context:",
 		"the invoice was issued on 2026-01-02",
 		"the customer is ACME GmbH",
+		"Frame: mode=analytic",
+		"steelman: state the strongest opposing case first",
+		"Audience: expertise=0.8 goals=clarity,accuracy language=en-GB constraints=no-jargon",
 		"Style: formality=0.70 technicality=0.80",
 		"Tone: directness=0.60 warmth=-0.20",
+		"Constraints: no_hedging, must_cite",
 		"Output: format=json max_tokens=512",
+		"Examples:",
+		"in: extract total from invoice 1 -> out: {total: 42} (tags=extract)",
+		"Negative:",
+		"I think the total might be 42 (why: hedges; tags=no_hedging)",
+		"Reasoning: brief",
+		"Fallback: on_missing=ask for the missing field on_ambiguous=assume the most likely reading on_refuse=decline and explain",
+		"Generation: temperature=0.2 top_p=0.9 top_k=40 max_tokens=256 stop=<|end|>",
 		"Meta: id=extract-invoice version=1.0.0 tags=finance,v1",
 	}
 	for _, want := range wants {
@@ -135,7 +196,11 @@ func TestRenderOmitsEmptySections(t *testing.T) {
 	}
 
 	content := payload.Messages[0].Content
-	for _, absent := range []string{"Context:", "Style:", "Tone:", "Output:", "Meta:"} {
+	for _, absent := range []string{
+		"Context:", "Frame:", "Audience:", "Style:", "Tone:",
+		"Constraints:", "Output:", "Examples:", "Negative:",
+		"Reasoning:", "Fallback:", "Generation:", "Meta:",
+	} {
 		if strings.Contains(content, absent) {
 			t.Errorf("content unexpectedly contains %q\n--- content ---\n%s", absent, content)
 		}
