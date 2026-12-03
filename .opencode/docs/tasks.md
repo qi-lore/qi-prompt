@@ -24,6 +24,8 @@ identifier.
 
 ### General
 
+- [ ] T028 - Increase test coverage to >= 96%   planned
+
 ## Completed
 
 ### General
