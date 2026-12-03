@@ -77,7 +77,7 @@ type Weights struct {
 // fast rather than distorting the objective. A registered measure with no
 // corresponding weight is a programming error and is reported as well, so the
 // Weights struct and the registry cannot drift apart.
-func (w Weights) Validate() error {
+func (w *Weights) Validate() error {
 	for _, name := range measure.Names() {
 		weight, ok := w.weightFor(name)
 		if !ok {
@@ -106,7 +106,7 @@ func (w Weights) Validate() error {
 // result is false when name is not one of the registry keys the weights cover.
 // It is the single mapping from the measure registry to the Weights fields, so
 // the two cannot drift apart.
-func (w Weights) weightFor(name string) (weight float64, ok bool) {
+func (w *Weights) weightFor(name string) (weight float64, ok bool) {
 	switch name {
 	case measure.NameTask:
 		return w.Task, true
@@ -153,7 +153,7 @@ type Regularizer struct {
 // out of scope (NG3) and deferred. |K| and |E| are the sizes of the prompt's own
 // constraint and example sets. Eval is a pure function; it never consults the
 // wall clock, randomness or I/O.
-func (r Regularizer) Eval(p prompt.Prompt) float64 {
+func (r *Regularizer) Eval(p prompt.Prompt) float64 {
 	return r.Alpha*float64(TokenCount(p)) +
 		r.Beta*float64(len(p.Constraints)) +
 		r.Gamma*float64(len(p.Examples))
@@ -205,7 +205,7 @@ type Composite struct {
 // returns that measure's error. Eval first validates the weights and returns a
 // descriptive error for any negative weight. It is a pure function of its
 // inputs (P7): no wall clock, randomness or I/O.
-func (c Composite) Eval(ctx context.Context, p prompt.Prompt, ref *prompt.Prompt, response string) (float64, error) {
+func (c *Composite) Eval(ctx context.Context, p prompt.Prompt, ref *prompt.Prompt, response string) (float64, error) {
 	if err := c.Weights.Validate(); err != nil {
 		return 0, err
 	}

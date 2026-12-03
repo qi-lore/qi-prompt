@@ -18,12 +18,14 @@ type Tone vector.Vector
 
 // Distance reports the distance from v to o under metric m. See
 // vector.Vector.Distance for the axis-alignment and error semantics.
-func (v Tone) Distance(o Tone, m vector.Metric) (float64, error) {
-	return vector.Vector(v).Distance(vector.Vector(o), m)
+func (v *Tone) Distance(o Tone, m vector.Metric) (float64, error) {
+	self := vector.Vector(*v)
+	return self.Distance(vector.Vector(o), m)
 }
 
 // Normalize returns a copy of v with every axis clamped to v's Range. The
 // receiver is not modified. See vector.Vector.Normalize for the semantics.
-func (v Tone) Normalize() Tone {
-	return Tone(vector.Vector(v).Normalize())
+func (v *Tone) Normalize() Tone {
+	self := vector.Vector(*v)
+	return Tone(self.Normalize())
 }
