@@ -792,3 +792,48 @@ Actions:
   claim, which do not exist in this project.
 
 List of tasks: T027.
+
+## 2026-12-03 — T028: test coverage raised to 99.4% accepted
+
+T028 (Increase test coverage to >= 96%) was implemented on branch
+`test/coverage` and independently verified by the TeamLead (`go tool cover
+-func … | tail -1` total `99.4%`, up from `69.4%`; `render` 0% -> 100%;
+`make verify` exit 0, "0 issues."; `make race` exit 0). Accepted decisions:
+
+- Test-only change: no production source modified (`git diff --name-only`
+  empty; only `*_test.go` files added).
+- New white-box `render/sections_test.go` (package `render`) covers the shared
+  section composition — `Sections`, `Join`, `BuildReport`, `Project`,
+  `formatParams`, `formatFloat` and every per-component builder — pinning the
+  exact fragment text, canonical component order, sorted axis/parameter order
+  and empty-component omission (P7). The package goes from 0% to 100%.
+- Remaining gaps closed with table-driven tests in `output`, `constraints`,
+  `loss` and `optimize/greedy`.
+- Four statements are left uncovered by design: defensive branches unreachable
+  through the public API (`loss.Weights.Validate`/`Composite.Eval` via a
+  `weightFor` miss; `optimize/greedy` post-`bestProposal` loss error on a fixed
+  dataset).
+- TDD note: this is a coverage-raising, test-only change with no behaviour to
+  test; the RED was the coverage deficit (69.4% < 96% target) and the GREEN was
+  the post-change total (99.4%). T028 was recorded completed in
+  `.opencode/docs/tasks.md`.
+
+List of tasks: T028.
+
+## 2026-12-03 — Release v0.1.1
+
+Released `v0.1.1` (patch; pre-1.0). `dev` carried only the T028 test-coverage
+raise (69.4% → 99.4%, test-only) plus its task/plan records, so the change is a
+backward-compatible patch per SemVer.
+
+Actions:
+
+- Promoted the `CHANGELOG.md` `[Unreleased]` entry to `[0.1.1] - 2026-12-03` and
+  reopened an empty `[Unreleased]` section above it, with compare links.
+- Updated the `README.md` version block to `v0.1.1` and refreshed the stale
+  coverage badge (69.4% → 99.4%).
+- Prepared on `dev` (never a feature branch); opened the `dev` → `main` PR for
+  the user to merge; tagged the merge commit `v0.1.1` on `main` after the merge.
+
+Release version: `v0.1.1`.
+
