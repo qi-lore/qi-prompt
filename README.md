@@ -3,7 +3,7 @@
 [![CI](https://github.com/qi-lore/qi-prompt/actions/workflows/ci.yml/badge.svg)](https://github.com/qi-lore/qi-prompt/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/qi-lore/qi-prompt.svg)](https://pkg.go.dev/github.com/qi-lore/qi-prompt)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/qi-lore/qi-prompt)](go.mod)
-[![Coverage](https://img.shields.io/badge/coverage-69.4%25-yellow)](https://github.com/qi-lore/qi-prompt/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-99.4%25-brightgreen)](https://github.com/qi-lore/qi-prompt/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/qi-lore/qi-prompt)](LICENSE)
 
 `qi-prompt` is a provider-agnostic Go library that models a prompt as a typed,
@@ -24,7 +24,7 @@ and the library depends on no provider SDK.
 
 ## Version
 
-v0.1.0
+v0.1.1
 
 ## TOC
 

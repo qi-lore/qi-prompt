@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+### Changed
+
+- Raised statement test coverage from 69.4% to 99.4%, adding white-box tests
+  for the `render` package (0% to 100%) and table-driven tests in `output`,
+  `constraints`, `loss` and `optimize/greedy`. Test-only; no production source
+  changed.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
@@ -29,5 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Module-level godoc documenting the mathematical formulation (root `doc.go`).
 - A GitHub Actions Go quality-gate workflow and a developer `Makefile`.
 
-[Unreleased]: https://github.com/qi-lore/qi-prompt/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/qi-lore/qi-prompt/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/qi-lore/qi-prompt/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/qi-lore/qi-prompt/releases/tag/v0.1.0

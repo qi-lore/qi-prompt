@@ -819,3 +819,21 @@ T028 (Increase test coverage to >= 96%) was implemented on branch
   `.opencode/docs/tasks.md`.
 
 List of tasks: T028.
+
+## 2026-12-03 — Release v0.1.1
+
+Released `v0.1.1` (patch; pre-1.0). `dev` carried only the T028 test-coverage
+raise (69.4% → 99.4%, test-only) plus its task/plan records, so the change is a
+backward-compatible patch per SemVer.
+
+Actions:
+
+- Promoted the `CHANGELOG.md` `[Unreleased]` entry to `[0.1.1] - 2026-12-03` and
+  reopened an empty `[Unreleased]` section above it, with compare links.
+- Updated the `README.md` version block to `v0.1.1` and refreshed the stale
+  coverage badge (69.4% → 99.4%).
+- Prepared on `dev` (never a feature branch); opened the `dev` → `main` PR for
+  the user to merge; tagged the merge commit `v0.1.1` on `main` after the merge.
+
+Release version: `v0.1.1`.
+
