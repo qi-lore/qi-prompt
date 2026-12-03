@@ -533,3 +533,17 @@ changed). Accepted decisions:
   |K|/|E| from the prompt) remains T023.
 
 List of tasks: T022.
+
+## 2026-12-03 — T023: loss weights and regularizer extended to every component accepted
+
+T023 (Extend `loss` Weights and Regularizer to every component — derive |K|, |E| from the prompt; acceptance: aggregate test) was implemented and independently verified by the TeamLead (`gofmt -l .` empty; `go build ./...` ok; `go test ./... -count=1` all green across 18 packages; `go vet ./...` clean; `make verify` exit 0, "0 issues."; only `loss/loss.go` and `loss/loss_test.go` changed). Accepted decisions:
+
+- `loss.Weights` now carries one field per measure-registry key — the twelve components (task, context, frame, audience, style, tone, output, examples, negative, reasoning, fallback, generation) plus the two response-conditioned terms `format` (L_O) and `constraints` (L_K) — each tagged with its component's JSON name. `Validate()` resolves every registry name through a single `weightFor` mapping and rejects a negative weight naming the component, so the struct and the registry cannot drift apart.
+- `Composite.Eval` now iterates the registry (`measure.Names()` → `measure.Lookup`) instead of a hardcoded four-name list, applying every weighted measure; the two response-conditioned terms remain (`format` → `p.Output.StructDist`, `constraints` → `constraints.Loss`). A zero weight still skips the measure, so a reference-dependent measure is never invoked — and never errors on a nil reference — unless its term is present.
+- `Regularizer.Eval(p)` derives its inputs from the prompt itself: `Ω(P) = α·TokenCount(p) + β·len(p.Constraints) + γ·len(p.Examples)`; `TokenCount` is unchanged (still the documented NG3 proxy).
+- Retired the T007 deviations: the `loss.Counts` type and the `Composite.Constraints` field are removed, so L_K now evaluates over `p.Constraints`. This is an intentional breaking change to the exported API — pre-1.0, a changed capability is a minor (§VI). The TeamLead confirmed no references remained outside `loss/`.
+- The T007 acceptance was the AS-1..AS-3 aggregate; T023's stated acceptance is the aggregate test. `TestCompositeEvalAggregate` now pins a distinct weight on all fourteen components against the hand-computed `Σ wᵢ·Lᵢ + λ·Ω(P)`, and `TestCompositeEvalComponents` pins each weight to its own component.
+- TDD note: the RED was the build failure of the new registry-wide test surface (the expected failure for this intentional breaking change), the same pattern as T008/T015/T021/T022.
+- Open/deferred: response-conditioned wiring beyond the `format`/`constraints` terms remains deferred (the registry measures are the prompt-versus-reference analogs); the judge and the optimizer remain T009/T010.
+
+List of tasks: T023.
