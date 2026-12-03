@@ -24,8 +24,6 @@ identifier.
 
 ### General
 
-- [X] T027 - Rewrite README.md and create other docs
-
 ## Completed
 
 ### General
@@ -56,3 +54,4 @@ identifier.
 - [X] T010 - Implement optimize/greedy reference optimizer — acceptance: AS-5 passes
 - [X] T011 - Write integration example: style/tone regression on toy dataset — acceptance: CI green
 - [X] T012 - Document the mathematical formulation as module-level godoc (root doc.go, package qiprompt) — acceptance: go doc github.com/qi-lore/qi-prompt prints the math; build/test/vet/fmt/lint green
+- [X] T027 - Rewrite README.md and create other docs
