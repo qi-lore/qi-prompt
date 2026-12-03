@@ -547,3 +547,27 @@ T023 (Extend `loss` Weights and Regularizer to every component — derive |K|, |
 - Open/deferred: response-conditioned wiring beyond the `format`/`constraints` terms remains deferred (the registry measures are the prompt-versus-reference analogs); the judge and the optimizer remain T009/T010.
 
 List of tasks: T023.
+
+## 2026-12-03 — T024: render projects every prompt section accepted
+
+T024 (Extend `render/openai` to project every prompt section — acceptance: `RenderReport.Missing` empty) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all green across 18 packages; `go test ./... -race -count=1` green; `go vet ./...` clean; `gofmt -l .` empty; `golangci-lint run` "0 issues."). Accepted decisions:
+
+- `render` gains the eight canonical component-name constants that were missing after the prompt record grew to fourteen fields — `NameFrame`, `NameAudience`, `NameConstraints`, `NameExamples`, `NameNegative`, `NameReasoning`, `NameFallback`, `NameGeneration` — each equal to its component's JSON tag and listed in the raw.md §3.1 order; the original six are unchanged.
+- `render/openai` adds a section renderer for each of the eight components and wires them into `collectSections` in canonical order, so a fully-populated prompt projects all fourteen sections and `RenderReport.Missing` is empty (FR-09, US-4). Rendering stays deterministic (P7): map-backed axes are sorted and slice fields keep their order.
+- Section formats: `Frame: mode=<mode>` plus indented rule bullets; `Audience: expertise=<e> goals=<g> language=<l> constraints=<c>`; `Constraints: <name>, <name>` (by name only, never evaluating `Eval`); `Examples:`/`Negative:` bulleted lists; `Reasoning: <level>`; `Fallback: on_missing=… on_ambiguous=… on_refuse=…`; `Generation:` scalars plus `stop=…`.
+- Accepted convention: a zero scalar (`Audience.Expertise`, `ReasoningNone`, a zero `Generation` parameter) is treated as unset and omitted, mirroring `OutputSpec.MaxTokens != 0`.
+- TDD note: the RED was the build failure of the new `render.Name*` surface, the expected failure for brand-new surface (as with T008/T015/T021/T022/T023).
+- Open/deferred: the `render/anthro` adapter remains T025.
+
+List of tasks: T024.
+
+## 2026-12-03 — T026: pointer-receiver convention across the module
+
+T026 (Use pointer receivers for every type that has methods, except non-compilable or anti-pattern cases) was implemented and independently verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` and `go test ./... -race -count=1` all green across 18 packages; `go vet ./...` clean; `gofmt -l .` empty; `golangci-lint run` "0 issues."). Accepted decisions:
+
+- Every type in the module that has methods uses pointer receivers `(mt *MyType)`, except where a pointer receiver is not compilable or is an anti-pattern. Rationale: make the method-set shape uniform, since a few types already used pointer receivers while most used value receivers.
+- Converted to pointer receivers: `vector.Vector`, `style.Style`, `tone.Tone`, `context.Context`, `output.OutputSpec`, `output.Schema`, `loss.Weights`, `loss.Regularizer`, `loss.Composite`. Two implementation notes: `Vector.Distance` dereferences its receiver for the free-function helpers, and `Context` — a named slice — copies the slice header (`facts := *c`) before ranging in `Sufficiency`.
+- Deliberately kept as value receivers: the enum `String()` methods (`output.Format`, `frame.FrameMode`, `reasoning.ReasoningLevel`, `task.Intent`) — a pointer receiver would break `fmt.Stringer` for the value type and does not compile where called on conversions; `measure.measureFunc.Measure` — a pointer receiver would break the `map[string]Measure` registry and `var _ Measure = measureFunc(nil)`; and `constraints.Predicate.MarshalJSON` — the idiomatic value-receiver counterpart to its pointer `UnmarshalJSON` on a type persisted by value.
+- No behaviour change and no exported API change beyond the receiver type; the one call site that needed an addressable receiver (`context/context_test.go`) was fixed.
+
+List of tasks: T026.

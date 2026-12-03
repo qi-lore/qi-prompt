@@ -24,7 +24,6 @@ identifier.
 
 ### Integration & wiring
 
-- [ ] T024 - Extend `render/openai` to project every prompt section — acceptance: RenderReport.Missing empty
 - [ ] T025 - Implement `render/anthro` Anthropic-style adapter — acceptance: implements render.Renderer
 
 ### Interfaces, examples & docs
@@ -57,3 +56,5 @@ identifier.
 - [X] T021 - Extend `prompt.Prompt` with the remaining components (Frame, Audience, Constraints, Examples, Negative, Reasoning, Fallback, Generation) — acceptance: FR-01 + JSON round-trip (FR-11)
 - [X] T022 - Extend `measure` registry with the new component measures (L_F, L_A, L_E, L_N, L_R, L_B, L_Theta) — acceptance: table-driven tests
 - [X] T023 - Extend `loss` Weights and Regularizer to every component (derive |K|, |E| from the prompt) — acceptance: aggregate test
+- [X] T024 - Extend `render/openai` to project every prompt section — acceptance: RenderReport.Missing empty
+- [X] T026 - Use pointer receivers for every type that has methods, except non-compilable or anti-pattern cases — acceptance: build/test/vet/fmt/lint/race green; only the documented exclusions keep value receivers
