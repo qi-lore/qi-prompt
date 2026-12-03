@@ -148,7 +148,7 @@ func TestStyleMeasure(t *testing.T) {
 		{
 			// AS-1: L2 distance between {formality:0.7, technicality:0.8} and
 			// {formality:0.5, technicality:0.5} is sqrt(0.13) ≈ 0.36.
-			name: "AS-1 L2 distance",
+			name: "L2 distance",
 			cand: style.Style{Axes: map[string]float64{"formality": 0.7, "technicality": 0.8}, Range: vector.Unit01},
 			ref:  style.Style{Axes: map[string]float64{"formality": 0.5, "technicality": 0.5}, Range: vector.Unit01},
 			want: 0.36055512754639896,

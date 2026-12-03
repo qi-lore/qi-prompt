@@ -40,7 +40,7 @@ type Meta struct {
 // Prompt is the canonical typed prompt record. Each field models one component
 // of the ideal prompt as its own Go type, so components can be built, compared
 // and overridden independently rather than through string surgery (P4). The
-// fields follow the component order of raw.md §3.1.
+// fields follow the component order of spec.md §3.1.
 type Prompt struct {
 	Task        task.Task                   `json:"task"`
 	Context     ctxpkg.Context              `json:"context"`

@@ -584,3 +584,30 @@ T025 (Implement the `render/anthro` Anthropic-style adapter — acceptance: impl
 - TeamLead surgical fix during review: added JSON tags (`json:"name"`, `json:"fragment"`) to the exported `render.Section` fields to satisfy FR-11 (every public type's fields are JSON-tagged across the repo); no behaviour change.
 
 List of tasks: T025.
+
+## 2026-12-03 — Spec reformatted and renamed raw.md → spec.md
+
+The project spec draft `.opencode/docs/raw.md` was reformatted and renamed to
+`.opencode/docs/spec.md`. The mathematical formulation (§4) is now written in
+LaTeX — inline `$…$` and display `$$…$$`, with `\begin{aligned}` for the
+component-loss set — replacing the symbol-per-line dump produced from a rendered
+source; the remaining sections use proper Markdown (fenced code blocks, tables).
+Alongside the rename, references to the design document were cleaned out of the
+code: comments are self-contained and test output no longer cites the spec. No
+behaviour change — the typed model, requirements and program logic are unchanged.
+
+Actions:
+
+- Renamed `.opencode/docs/raw.md` → `.opencode/docs/spec.md` (content otherwise
+  the reformatted draft).
+- Updated the live reference to the spec in `application.md` (`raw.md` →
+  `spec.md`).
+- Renamed `raw.md` → `spec.md` in code comments (`prompt/prompt.go`,
+  `prompt/prompt_test.go`).
+- Removed document identifiers (§X.Y, FR-xx, AS-x) from test output —
+  failure messages and subtest names (`constraints`, `loss`, `measure`,
+  `prompt`) — so no test message or subtest name references the spec.
+- Earlier entries in this log that cite `raw.md` are left as historical records
+  of the name then in use; they denote the same file, now `spec.md`.
+
+List of tasks: (none).
