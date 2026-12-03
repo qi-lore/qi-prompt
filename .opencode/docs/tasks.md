@@ -24,7 +24,7 @@ identifier.
 
 ### Integration & wiring
 
-- [ ] T025 - Implement `render/anthro` Anthropic-style adapter — acceptance: implements render.Renderer
+- [X] T025 - Implement `render/anthro` Anthropic-style adapter — acceptance: implements render.Renderer
 
 ### Interfaces, examples & docs
 
