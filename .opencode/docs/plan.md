@@ -611,3 +611,38 @@ Actions:
   of the name then in use; they denote the same file, now `spec.md`.
 
 List of tasks: (none).
+
+## 2026-12-03 — T009: judge adapter (interface + stub) accepted
+
+T009 (Implement judge adapter (interface + stub); acceptance: Mock judge test) was
+implemented on branch `feature/t009-judge-adapter` and independently verified by
+the TeamLead (`gofmt -l .` empty; `go build ./...` ok; `go vet ./...` clean;
+`go test ./... -count=1` all 20 packages ok; `go test ./... -race -count=1` ok;
+`golangci-lint run` "0 issues."; `make verify` exit 0, "0 issues."). Changed
+files: `judge/judge.go` (new), `judge/judge_test.go` (new). Accepted decisions:
+
+- New package `judge`: the provider-agnostic `Judge` interface with the exact
+  spec §5.1 signature `Score(ctx context.Context, p prompt.Prompt, response
+  string) (map[string]float64, error)`, and a deterministic, dependency-free
+  `Stub` (`NewStub(scores map[string]float64) *Stub`) that reports the same
+  configured scores for every call, ignoring `p`, `response` and `ctx`
+  (NG1/FR-12). Compile-time `var _ Judge = (*Stub)(nil)`; pointer receiver per
+  T026.
+- `NewStub` and `Score` both copy their map (`maps.Clone`), so neither the
+  constructor argument nor a returned map aliases the stub's state; a nil config
+  yields a stub that reports no scores. The Stub is immutable after construction
+  and safe for concurrent use.
+- The package doc records that a Judge may be impure (P7: evaluation is pure
+  modulo the judge) while the Stub is pure; the library hosts no model call (NG1)
+  and imports no provider SDK (FR-12).
+- Acceptance ("Mock judge test") is `TestJudgeImplementable`: a `mockJudge`
+  defined outside the package satisfies `judge.Judge` and its scores flow
+  through unchanged.
+- TDD: RED was the build failure of the new `judge` package (no non-test
+  source), the expected failure for a brand-new package (same pattern as
+  T008/T015–T025).
+- Open/deferred: only `Judge` + `Stub` (YAGNI); no live LLM adapter (needs
+  network/SDK, out of scope per NG1/FR-12) and no response-varying `Func` judge —
+  if T011 needs response-varying scores it may add one.
+
+List of tasks: T009.
