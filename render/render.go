@@ -25,12 +25,28 @@ const (
 	NameTask = "task"
 	// NameContext names the context component (prompt.Prompt.Context).
 	NameContext = "context"
+	// NameFrame names the frame component (prompt.Prompt.Frame).
+	NameFrame = "frame"
+	// NameAudience names the audience component (prompt.Prompt.Audience).
+	NameAudience = "audience"
 	// NameStyle names the style component (prompt.Prompt.Style).
 	NameStyle = "style"
 	// NameTone names the tone component (prompt.Prompt.Tone).
 	NameTone = "tone"
+	// NameConstraints names the constraint component (prompt.Prompt.Constraints).
+	NameConstraints = "constraints"
 	// NameOutput names the output component (prompt.Prompt.Output).
 	NameOutput = "output"
+	// NameExamples names the example component (prompt.Prompt.Examples).
+	NameExamples = "examples"
+	// NameNegative names the negative-example component (prompt.Prompt.Negative).
+	NameNegative = "negative"
+	// NameReasoning names the reasoning component (prompt.Prompt.Reasoning).
+	NameReasoning = "reasoning"
+	// NameFallback names the fallback component (prompt.Prompt.Fallback).
+	NameFallback = "fallback"
+	// NameGeneration names the generation component (prompt.Prompt.Generation).
+	NameGeneration = "generation"
 	// NameMeta names the prompt metadata (prompt.Prompt.Meta).
 	NameMeta = "meta"
 )
