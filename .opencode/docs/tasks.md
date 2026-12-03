@@ -22,9 +22,7 @@ identifier.
 
 ## Planned
 
-### Interfaces, examples & docs
-
-- [ ] T012 - Document math.md in godoc — acceptance: go doc ./... clean
+_None._
 
 ## Completed
 
@@ -55,3 +53,4 @@ identifier.
 - [X] T009 - Implement judge adapter (interface + stub) — acceptance: Mock judge test
 - [X] T010 - Implement optimize/greedy reference optimizer — acceptance: AS-5 passes
 - [X] T011 - Write integration example: style/tone regression on toy dataset — acceptance: CI green
+- [X] T012 - Document the mathematical formulation as module-level godoc (root doc.go, package qiprompt) — acceptance: go doc github.com/qi-lore/qi-prompt prints the math; build/test/vet/fmt/lint green

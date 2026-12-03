@@ -721,3 +721,46 @@ existing file touched). Accepted decisions:
   example output is stable.
 
 List of tasks: T011.
+
+## 2026-12-03 — T012: module-level godoc mathematics accepted
+
+T012 (document the mathematical formulation in godoc — original registry
+wording "Document `math.md` in godoc", where `spec.md` §4 is the section
+titled "math.md — The mathematical formulation") was implemented on branch
+`chore/docs-module-godoc-math` and independently verified by the TeamLead
+(`gofmt -l .` empty; `go build ./...` ok; `go vet ./...` clean; `go test
+./... -count=1` exit 0, all 22 packages ok; `golangci-lint run` "0 issues.";
+`go doc github.com/qi-lore/qi-prompt` prints the module summary and the §4
+math; `git status --short` shows only the new `doc.go`). Changed files:
+`doc.go` (new; no existing file touched). Accepted decisions:
+
+- New module-root `doc.go`, `package qiprompt`, comment-only (no
+  declarations), carrying the module-level godoc: a brief summary of the
+  library (typed, measurable, optimizable prompt record; provider-agnostic
+  Renderer/Optimizer/Judge; Measure projections) followed by the full §4
+  mathematics — the record P, the ideal-record shape table, the component
+  losses L_T…L_Θ, the composite loss L(P) = Σᵢ wᵢ·Lᵢ(P, P*) + λ·Ω(P), the
+  optimization problem P* = arg min L(P) s.t. H(P) = ⊤, and the style/tone
+  vector distance.
+- Math is plain Unicode (Σ, ᵢ, ·, λ, Ω, ‖·‖, 𝒦, ℰ, 𝒩), matching the existing
+  `loss` package doc style; no LaTeX. The doc is self-contained and describes
+  the math as the library's own contract (no `spec §x.y` citations as source
+  of truth, per the go-style skill); the Ω numeric example mirrors `loss`.
+- Revised acceptance: the registry's literal "`go doc ./...` clean" is not a
+  runnable command (`go doc` rejects the `...` pattern: "does not specify a
+  single package"). The TeamLead confirmed the intended criterion as: the
+  module root exposes documentation and `go doc github.com/qi-lore/qi-prompt`
+  prints the math, with every existing package's `go doc <pkg>` still
+  non-empty (all 22 packages already carry package comments). The user chose
+  the root `doc.go` as the home for the module-level documentation (a
+  module-root package now exists; the earlier T011 avoidance of a root
+  package is superseded by this decision).
+- The `qi-lore-go-style` "module-level comment / go.doc" requirement is
+  satisfied by this root package comment; a separate non-Go `go.doc` artifact
+  was not created (out of scope).
+- TDD note: documentation-only change with no behaviour to test; the
+  failing-first check was that `go doc github.com/qi-lore/qi-prompt`
+  previously failed ("no required module provides package"), then prints the
+  math after the change.
+
+List of tasks: T012.
