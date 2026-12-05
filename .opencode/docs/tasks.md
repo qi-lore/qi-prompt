@@ -24,6 +24,28 @@ identifier.
 
 ### General
 
+- [ ] T029 - README/docs truth: rewrite samples to compile, add runnable Examples, align claims (optimizer scope, render guarantee, extensibility) — acceptance: samples compile as an `Example`; no reference to non-existent symbols; claims match the code
+- [ ] T030 - Make `render.RenderReport` reflect the emitted payload (report computed against the final message) — acceptance: a truncating adapter yields non-empty `Missing`; full prompts yield empty `Missing`; payload content unchanged
+- [ ] T031 - Spec/CHANGELOG/governance alignment (spec §2.1 dated claim, §5 layout, §3.2 TopK; constitution version note if amended) — acceptance: docs reconciled with the code; no code change
+- [ ] T032 - Add a custom-measure extension point to the composite loss — acceptance: a caller-defined `Measure` can be weighted into `L(P)`; built-in registry drift guard preserved; docs + tests
+- [ ] T033 - Wire `judge.Judge` into the composite loss as a response-conditioned term — acceptance: `Judge.Score` folds into `L(P)`; impurity documented; tests with `Stub` and a mock
+- [ ] T034 - Normalize measure scales and document the weighting model — acceptance: style/tone/generation normalization documented and/or provided; guidance that weights absorb scale
+- [ ] T035 - Explicit optionality in the record (`Audience.Expertise`, `Generation` scalars distinguish unset from 0) — acceptance: JSON round-trip preserves the distinction (FR-11)
+- [ ] T036 - Propagate optionality through measure/loss/render; fix zero-as-unset fidelity (novice audience and `Temperature:0` render explicitly) — acceptance: no field silently dropped; deterministic; policy documented; tests
+- [ ] T037 - Graded structural distance `L_O` + enforce `MaxTokens` via a `Tokenizer` seam; decide grammar enforcement — acceptance: `StructDist` graded in [0,1]; AS-2 passes; tests
+- [ ] T038 - Refine component losses: `L_A` folds Goals/Language/Constraints, `L_Θ` consistent, optional content-aware `Coverage`, task-conditioned `L_C` — acceptance: each documented + tested
+- [ ] T039 - Define `optimize.Proposer` (candidate-generation seam) and re-express `greedy` over it — acceptance: dependency-free interface; library ships a deterministic proposer; no behavior change
+- [ ] T040 - Full-record deterministic movers for the optimizer (task, context, examples/negative, constraints, style/tone, audience, frame, fallback, generation, output) — acceptance: pure, bounded, deterministic moves; unit tests per move
+- [ ] T041 - LLM-driven proposer seam (user-supplied; library ships none) + deterministic text proposer — acceptance: NG1/FR-12 preserved; tests with a mock proposer
+- [ ] T042 - Search strategies (greedy + beam/random-restart/evolutionary), budget/convergence/cancellation, enforce hard constraints `H(P)` — acceptance: a candidate violating `H` is rejected; deterministic under a deterministic proposer; tests
+- [ ] T043 - Judge-aware optimizer objective + per-component `LossSnapshot` breakdown; Meta immutable; partial snapshot on cancellation — acceptance: optimizer minimizes the Judge-augmented loss; tests
+- [ ] T044 - Strengthen AS-5: improve a multi-sample dataset whose optimum requires a text edit — acceptance: `loss(final) < loss(initial)` on a nontrivial dataset
+- [ ] T045 - Makefile: fix dead `.PHONY`, add `fuzz`/`bench` targets — acceptance: `make fuzz`/`make bench` run; `make verify` unchanged
+- [ ] T046 - Benchmarks for loss/measure/render/optimize + coverage for new code — acceptance: benchmarks wired to `make bench`; new/changed packages >= 96% statements
+- [ ] T047 - Repo hygiene: ignore `.ruff_cache/`, remove stray artifacts, finalize `.gitignore` — acceptance: no stray artifacts tracked; `.gitignore` complete
+- [ ] T048 - Resolve naming: `context` package collision, `TopK` type decision, `examples` package/spec §5 reconciliation — acceptance: decision implemented across importers/tests/spec
+- [ ] T049 - Release v0.2.0 (CHANGELOG, README version, tasks marked done; release flow) — acceptance: policy-compliant release
+
 ## Completed
 
 ### General
