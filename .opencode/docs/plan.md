@@ -937,3 +937,49 @@ e.g. `docs/t029-readme-truth`, `fix/t030-render-report`,
 
 List of tasks: T029, T030, T031, T032, T033, T034, T035, T036, T037, T038, T039, T040, T041, T042, T043, T044, T045, T046, T047, T048, T049.
 
+## 2026-12-05 — T029: README truth accepted
+
+T029 (README/docs truth: rewrite samples to compile, add runnable Examples, align
+claims — optimizer scope, render guarantee, extensibility; acceptance: samples
+compile as an `Example`, no reference to non-existent symbols, claims match the
+code) was implemented on branch `docs/t029-readme-truth` and independently
+verified by the TeamLead (`go build ./...` ok; `go test ./... -count=1` all 23
+packages green, the Examples execute and their `// Output:` is enforced; `go vet
+./...` clean; `gofmt -l .` empty; `make verify` exit 0, "0 issues."; lint clean).
+Changed files: `example_test.go` (new, module root, `package qiprompt_test`) and
+`README.md` (rewritten). Accepted decisions:
+
+- The work was **split**: the Coder authored the runnable Go Examples; the Keeper
+  rewrote the README (docs are Keeper-owned).
+- New `example_test.go` carries two runnable, output-pinned Examples: `Example()`
+  (build a `prompt.Prompt` → `loss.Composite.Eval(ctx, p, ref, response)` →
+  `openai.New().Render(ctx, p)`) and `Example_schemaScoring`
+  (a response-conditioned format loss via `output.ParseSchema` +
+  `output.FormatSchema`). Because they are Examples with `// Output:` blocks,
+  `go test` enforces their output.
+- **Phantom symbols removed** from `README.md`: `style.Vector`→`style.Style`,
+  `tone.Vector`→`tone.Tone`, `style.Unit01`→`vector.Unit01`,
+  `output.Spec`→`output.OutputSpec`, `output.JSONSchema`→`output.FormatSchema`,
+  `generation.Params`→`generation.GenerationParams`,
+  `Vector.Distance`→`(*style.Style).Distance`; the
+  `map[measure.Key]float64` / `measure.StyleCosine` / `loss.LengthPenalty` score
+  sample rewritten to `loss.Composite{Weights: loss.Weights{…}, Lambda,
+  Regularizer}` + `.Eval(ctx, p, ref, response)`; the `optimize.Greedy{}.Run`
+  sample rewritten to `greedy.New()` → `opt.Run(ctx, p, composite, dataset)`.
+- **Claims aligned to the code as it is today:** (a) optimizer scope — the library
+  ships one strategy (the deterministic greedy hill-climb in `optimize/greedy`
+  moving numeric coordinates); the `Optimizer` interface is user-implementable,
+  and the README no longer implies shipped Bayesian/LLM optimizers; (b) render —
+  the README no longer claims an end-to-end "no section silently dropped"
+  guarantee (the current `render.Project` computes `Missing` from the content it
+  just built, so `Missing` is always empty — that is **T030**'s fix) and instead
+  states truthfully that a `Renderer` returns a `RenderReport{Projected, Missing}`
+  describing what the projection included; (c) no custom-measure/component
+  extension claim (the registry is private — **T032**).
+- Illustrative doc placeholders retained (e.g. `loadReferencePrompt() // a
+  *prompt.Prompt`, `leaseDateSchema`); these are user-context, not library
+  symbols.
+- No version/badge/CHANGELOG change (release is T049).
+
+List of tasks: T029.
+
