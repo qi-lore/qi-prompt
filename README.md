@@ -24,7 +24,7 @@ and the library depends on no provider SDK.
 
 ## Version
 
-v0.1.1
+v0.1.2
 
 ## TOC
 
