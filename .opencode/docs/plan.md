@@ -983,3 +983,28 @@ Changed files: `example_test.go` (new, module root, `package qiprompt_test`) and
 
 List of tasks: T029.
 
+## 2026-12-05 — T030: render report reflects the emitted payload accepted
+
+T030 (Make `render.RenderReport` reflect the emitted payload; acceptance: a
+truncating adapter yields non-empty `Missing`; full prompts yield empty `Missing`;
+payload content unchanged) was implemented on branch
+`fix/t030-render-report-emitted-payload` and independently verified by the
+TeamLead (`make verify` exit 0, "0 issues."; `go build ./...` ok; `make race`
+exit 0, all packages ok). Outcome: accepted.
+
+- What changed: `render.Project` — which computed the report from the content it
+  had just built (`BuildReport(sections, Join(sections))`), making `Missing`
+  tautologically empty — was replaced by `render.Report(p, content)`, which
+  reports against the content a renderer actually emits. `render/openai` and
+  `render/anthro` now compose the payload first, then report against
+  `payload.Messages[0].Content`. Emitted content is unchanged
+  (`render.Join(render.Sections(p))`).
+- Acceptance evidence: a truncating renderer now yields a non-empty `Missing`;
+  a full prompt yields an empty `Missing`; payload content is byte-identical.
+  `make verify`, `go build ./...` and `make race` are all green.
+- BREAKING CHANGE (constitution VI, pre-1.0 minor): `render.Project` removed,
+  replaced by `render.Report`; unused outside the render package/adapters.
+- Commit: `fca3416` on branch `fix/t030-render-report-emitted-payload`.
+
+List of tasks: T030.
+
