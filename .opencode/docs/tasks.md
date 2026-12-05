@@ -41,6 +41,19 @@ identifier.
 - [ ] T047 - Repo hygiene: ignore `.ruff_cache/`, remove stray artifacts, finalize `.gitignore` — acceptance: no stray artifacts tracked; `.gitignore` complete
 - [ ] T048 - Resolve naming: `context` package collision, `TopK` type decision, `examples` package/spec §5 reconciliation — acceptance: decision implemented across importers/tests/spec
 - [ ] T049 - Release v0.2.0 (CHANGELOG, README version, tasks marked done; release flow) — acceptance: policy-compliant release
+- [ ] T050 - Define the `signature` package (Field, Signature: typed inputs/outputs, binds `Output.Schema`; the formal I/O contract of a prompt) — acceptance: unit tests + JSON round-trip (FR-11)
+- [ ] T051 - Define the `module` package (Module interface: Forward(ctx, inputs) -> (outputs, Trace); a signature-backed built-in module) — acceptance: mock-module test; deterministic (P7)
+- [ ] T052 - Define the `program` package (Program as a DAG of modules; CompiledProgram) — acceptance: compose >= 2 modules; deterministic; JSON-tagged (FR-11)
+- [ ] T053 - Define the `llm` package (LanguageModel interface + Request/Response; deterministic Stub/Echo; no provider SDK, FR-12) — acceptance: a mock LM satisfies the interface; Stub is deterministic
+- [ ] T054 - End-to-end execution example: render -> LanguageModel -> evaluate — acceptance: runnable Example with pinned `// Output:`
+- [ ] T055 - Define the `metric` package (Metric interface + Example{Inputs, Expected}; built-in metrics incl. judge-as-metric) — acceptance: table-driven tests; folds `judge.Judge` into the metric layer (depends on T033)
+- [ ] T056 - Define the `eval` package (Evaluator + Report: mean, per-example failures, per-component breakdown) — acceptance: aggregate test over a multi-sample set
+- [ ] T057 - Per-example trace record and per-component breakdown plumbing through eval/optimize — acceptance: deterministic (P7); JSON round-trip (FR-11)
+- [ ] T058 - Define the `registry` package (Store interface + file-backed store; save/load/version/diff of `prompt.Prompt`) — acceptance: round-trip + diff test; no database (NG2)
+- [ ] T059 - Token/cost accounting (`trace`): tokens and optional cost, stdlib only — acceptance: deterministic accounting test
+- [ ] T060 - Eval gate: a CI-ready regression check over a frozen dataset + metric — acceptance: fails on a regression; documented
+- [ ] T061 - `cmd/qiprompt` CLI (render, eval, optimize, diff, registry) — acceptance: `go build ./cmd/...`; each command runs (reconcile AGENTS.md's "no app entrypoint" line)
+- [ ] T062 - Few-shot bootstrapping over the `examples` component — acceptance: selects examples and lowers the dataset loss on a toy set
 
 ## Completed
 

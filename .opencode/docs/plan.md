@@ -1097,3 +1097,44 @@ ok; `make verify` exit 0, "0 issues."). Changed files: `loss/loss.go`,
 
 List of tasks: T032.
 
+## 2026-12-05 — Evolve qi-prompt into a prompt-engineering framework (target v1.0)
+
+Decision: evolve qi-prompt from a typed prompt **IR** into a full prompt-engineering **framework** — a "DSPy for Go" compiler framework (Shape 2) with a prompt-ops layer (Shape 3). The typed `prompt.Prompt` record remains the IR and the dependency root; three new layers are added above it — composition, an execution seam, and behavioral evaluation — plus a prompt-ops layer. Both constitutional invariants are preserved: the library stays **stdlib-only** (FR-12) and **deterministic** (P7), because every new seam is an **interface** with a deterministic in-repo default, and the only impure component (a real model or judge) stays in caller-supplied code.
+
+Decisions locked with the user on 2026-12-05:
+
+1. Target shape — **Shape 2 (compiler framework) + Shape 3 (ops layer)**.
+2. Execution seam — introduce an interface-only `llm.LanguageModel` despite the letter of NG1 (no provider SDK is imported; adapters live in user code).
+3. Composition model — DSPy-style `Signature` + `Module` + `Program`.
+4. Breadth — go all the way to a framework.
+
+Structural analysis — why the current library is an IR, not yet a framework:
+
+- **Evaluation model (the deepest gap).** `measure` projects **prompt-vs-reference**; the spec §4.3 losses are **response-conditioned**. `judge.Judge` exists but is orphaned — `loss.Composite.Eval` consumes a raw `response string` and never the judge's scores. Behavioral evaluation, the loop prompt engineering actually optimizes, is a side-wire (format + constraints only).
+- **Composition.** No `Signature`/`Module`/`Program`: the record is a leaf, not a node. Nothing composes prompts into a system.
+- **Execution.** No `LanguageModel` seam, so `optimize.Dataset.Sample{Ref, Response}` requires **pre-computed** responses; nothing closes the render → execute → evaluate loop.
+- **Optimization.** `optimize/greedy` moves four numeric coordinates and cannot edit text; the dataset shape is a reference-prompt list, not an `{inputs, expected}` example set (T039–T044 address this).
+- **Ops.** No registry/store, diff, eval harness, tracing/cost accounting, or CLI.
+
+Target architecture (one-way dependencies; `prompt` stays the root):
+
+- **L0 record/IR** — `prompt`, `task`, …, `measure`, `loss`, `render`, `output` (exists).
+- **L1 compose** — `signature`, `module`, `program`.
+- **L2 execute** — `llm.LanguageModel` (interface only; user adapters).
+- **L3 evaluate** — `metric`, `eval`; `judge` promoted into the metric layer.
+- **L4 optimize** — `Proposer` · `Mover` · `Strategy` · `Compile` · few-shot bootstrapping (evolves `optimize`).
+- **L5 ops** — `registry`, `trace`/cost, eval gate, `cmd/qiprompt`.
+
+Phased roadmap (ordered; each phase keeps the repo green and additive):
+
+- **M0 — Fidelity:** T034–T038.
+- **M1 — Composition:** T050, T051, T052.
+- **M2 — Execution:** T053, T054.
+- **M3 — Behavioral evaluation:** T033, T055, T056, T057.
+- **M4 — Optimization:** T039–T044.
+- **M5 — Ops & release:** T045–T049, T058–T062.
+
+Actions: recorded this plan and seeded the new M1/M2/M3/M5 tasks T050–T062 in `.opencode/docs/tasks.md`. Documentation only; no code change.
+
+List of tasks: T050, T051, T052, T053, T054, T055, T056, T057, T058, T059, T060, T061, T062.
+
