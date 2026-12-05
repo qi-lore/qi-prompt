@@ -837,3 +837,103 @@ Actions:
 
 Release version: `v0.1.1`.
 
+## 2026-12-05 — Complete-the-library plan: fix every review finding and rebuild the optimizer (target v0.2.0)
+
+A full architecture / implementation / efficiency / usefulness review of `v0.1.1`
+found the library well-layered, deterministic, exhaustively documented and
+tested (99.4% coverage, race-clean, stdlib-only) — but with a gap between
+several headline claims and the mechanisms that actually implement them, and
+with an optimizer that searches only four numeric coordinates. This entry
+records the decision to **close that gap completely** and to **replace the toy
+optimizer with a real, record-wide search**, and schedules the work as
+`T029`–`T049`.
+
+Findings to fix (from the review):
+
+- **A — README samples do not compile (High).** `measure.StyleCosine`,
+  `measure.ToneCosine`, `measure.FormatValid`, `measure.ConstraintViolations`,
+  `loss.LengthPenalty`, `optimize.Greedy{}` and `measure.Key` do not exist, and
+  `Composite.Eval` is shown without its required `response` argument.
+- **B — `RenderReport.Missing` is tautological (High).** `render.Project`
+  computes the report from the very content it just built
+  (`BuildReport(sections, Join(sections))`), so `Missing` is always empty; a
+  truncating adapter still reports success. The "no section silently dropped"
+  guarantee (US-4) is not enforced end to end.
+- **C — no extension point for custom measures (High).** The `measure` registry
+  is private and has no `Register`; `loss.Composite` is a concrete struct over
+  exactly the 14 built-in terms, so US-5/G4 ("plug in custom components") is
+  unmet.
+- **D — `Judge` is orphaned (Medium).** `judge` is imported only by its own
+  test; `Composite.Eval` consumes a raw `response string`, never judge scores,
+  yet the package doc claims the signal is folded into the measures.
+- **E — zero-is-unset ambiguity, applied inconsistently (Medium).**
+  `Audience{Expertise: 0}` (a novice) renders to nothing while a style axis
+  explicitly set to `0.0` is rendered; `Temperature: 0` (greedy) and
+  `MaxTokens: 0` are indistinguishable from "unset" — a semantic correctness
+  bug.
+- **F — the optimizer is a toy (Medium).** `greedy` moves only four numeric
+  coordinates and cannot edit any text, so it does not optimize prompts in any
+  practical sense.
+- **G — incommensurable measure scales (Medium).** "Commensurable projection"
+  (P3/§4.7) holds only after weights are chosen; raw measures live on
+  different, unnormalized scales.
+- **H — Makefile `.PHONY` targets with no recipes (Low).** `generate`/`fuzz`/
+  `bench` are declared but undefined; there are no benchmarks.
+- **I — working-tree hygiene (Low).** `.ruff_cache/`, `.pnpm-debug.log`,
+  `cover.out` sit in a pure-Go repo.
+- **J — naming warts (Low).** The `context` package shadows the stdlib;
+  `examples` holds component types while spec §5 reserved `examples/` for
+  runnable examples; `TopK float64` for a token bound.
+- **K — `Weights.Validate`/`measure.Names` allocated per `Eval` (Very low).**
+  Measured 2–6 allocs/op — negligible, but repeated in the optimizer loop and
+  untracked by any benchmark.
+- **L — `L_O` binary; `FormatGrammar`/`MaxTokens` unenforced (Low, documented).**
+- **M — `L_A`/`L_Θ`/`L_E`/`L_N`/`L_C` heuristics (Low, documented).**
+
+Decision — the optimizer is redesigned, not patched. It becomes a record-wide
+search over pluggable **proposers** and **strategies**:
+
+- A dependency-free `optimize.Proposer` seam generates candidate prompts from
+  `(Prompt, Dataset, Loss)`; the library ships deterministic proposers and never
+  calls a model (NG1/FR-12 preserved). An **LLM-driven proposer is
+  user-supplied**, so text edits become possible without the library importing a
+  provider SDK.
+- The library ships deterministic **movers over every mutable component** — task
+  verb/object/params, context facts (add / reweight / drop), examples and
+  negative examples (add / drop), constraints (add / remove registered
+  predicates), style/tone axes, audience, frame, fallback, generation, output
+  presence — not just the four scalars.
+- Search strategies: the existing greedy hill-climb plus a stronger strategy
+  (beam / random-restart / evolutionary), with a step budget, convergence,
+  cancellation, and enforcement of the spec §4.5 **hard constraints `H(P)`** — a
+  candidate violating `H` is rejected.
+- The objective is **Judge-aware** (T033): when a `Judge` is configured its
+  scores fold into the composite, so LLM-as-judge actually drives optimization.
+  `LossSnapshot` gains a per-component breakdown. `Meta` stays immutable.
+- Acceptance AS-5 is **strengthened** (T044): the optimizer must improve a prompt
+  on a multi-sample dataset whose optimum requires a **text** edit.
+
+Milestones, in execution order (dependencies in parentheses):
+
+- Phase 1 — Truth & contracts: T029 (README truth), T030 (render report),
+  T031 (spec/CHANGELOG/governance).
+- Phase 2 — Extensibility & objective: T032 (custom measures) → T033 (Judge
+  term; depends on T032) → T034 (normalization).
+- Phase 3 — Representable semantics: T035 (optionality) → T036 (propagate;
+  depends on T035).
+- Phase 4 — Loss fidelity: T037 (graded L_O, MaxTokens/grammar), T038 (refine
+  L_A/L_Θ/L_E/L_N/L_C); both after T036 to avoid churn.
+- Phase 5 — Optimizer: T039 (Proposer) → T040 (full-record movers; depends on
+  T039) → T041 (LLM seam; depends on T040) → T042 (strategies + `H(P)`; depends
+  on T039) → T043 (Judge-aware + snapshot; depends on T033, T042) → T044
+  (strengthened AS-5; depends on T040, T042).
+- Phase 6 — Tooling / hygiene / release: T045 (Makefile), T046 (bench/coverage;
+  depends on T042, T043), T047 (hygiene), T048 (naming), T049 (release; depends
+  on all).
+
+Each task runs on its own branch off `dev` — Conventional Branch, no AI prefix,
+e.g. `docs/t029-readme-truth`, `fix/t030-render-report`,
+`feature/t039-proposer` — and targets `dev`.
+
+List of tasks: T029, T030, T031, T032, T033, T034, T035, T036, T037, T038, T039, T040, T041, T042, T043, T044, T045, T046, T047, T048, T049.
+
