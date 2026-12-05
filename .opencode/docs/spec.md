@@ -2,19 +2,28 @@
 
 ## 2.1 Problem statement
 
-Existing Go prompt libraries (`sklinkert/prompt`, `dotprompt`, `gollm`, etc.) either 
+Typed prompting and prompt optimization already exist in Go. `XiaoConstantine/dspy-go`
+ports the DSPy program/optimizer model (including GEPA); `zkrebbekx/promptr` and
+`BoundaryML/baml` provide typed prompts / structured output. The remaining Go
+prompt libraries type the template or wrap a provider: `google/dotprompt` (a
+template format), `teilomillet/gollm` (a provider interface) and
+`stillmatic/gollum` (a provider / ops layer).
 
-- (a) treat prompts as templated strings
-- (b) implement provider wrappers, or 
-- (c) implement optimization but not typed structure. 
-
-None unifies:
+The unclaimed layer is the prompt record itself: one typed record whose every
+component carries a commensurable scalar projection, composed into a single loss
+and searched by an optimizer-agnostic loop. qi-prompt occupies it:
 
 - a typed record model of prompt components,
 - natural representations (vectors, sets, predicates, schemas, policies) per component,
 - a composite loss function $L(P) = \sum_i w_i \, L_i$,
 - vector-space style and tone with cosine/euclidean distance to a target profile,
-- optimizer-agnostic search over that space (feeding into DSPy-Go, Bayesian, or custom optimizers).
+- optimizer-agnostic search over that space (feeding into DSPy-Go, GEPA, Bayesian, or custom optimizers).
+
+The differentiation is the **typed record + composite per-component loss +
+optimizer-agnostic interface** — argued from what that design adds, not from
+whether any Go library optimizes prompts, which is now established. See
+`.opencode/docs/application.md` (§ Differentiation, § Ecosystem / adjacent work)
+for the competitive framing.
 
 ## 2.2 Goals
 
@@ -102,8 +111,8 @@ type Prompt struct {
     Context     Context           `json:"context"`
     Frame       Frame             `json:"frame"`
     Audience    Audience          `json:"audience"`
-    Style       Vector            `json:"style"`
-    Tone        Vector            `json:"tone"`
+    Style       style.Style       `json:"style"`
+    Tone        tone.Tone         `json:"tone"`
     Constraints []Predicate       `json:"constraints"`
     Output      OutputSpec        `json:"output"`
     Examples    []Example         `json:"examples"`
@@ -120,13 +129,13 @@ type Prompt struct {
 | Component | Type | Natural representation |
 | :--- | :--- | :--- |
 | **Task** | `struct{ Intent Intent; Verb string; Object string; Params map[string]string }` | Category + parameter map. `Intent` is an enum (`Extract`, `Classify`, `Generate`, `Compare`, `Transform`, `Reason`, `Plan`, `Evaluate`). |
-| **Context** | `[]Fact{Text string; Weight float64; Source string; Freshness time.Time}` | Set of weighted facts. `Sufficiency()` gives a scalar in ``. |
+| **Context** | `[]Fact{Text string; Weight float64; Source string; Freshness time.Time}` | Set of weighted facts. `Sufficiency()` gives a scalar in `[0,1]`. |
 | **Frame** | `Frame{Mode FrameMode; Rules []InferenceRule}` | Category (`Analytic`, `Creative`, `Normative`, `Empirical`, `Adversarial`, `Neutral`) + optional rule set. |
 | **Audience** | `Audience{Expertise float64; Goals []string; Language string; Constraints []string}` | Profile vector + categorical. |
-| **Style** | `Vector{Axes map[string]float64}` normalized to `` | Continuous vector. |
-| **Tone** | `Vector{Axes map[string]float64}` with mixed ranges (`[-1,1]` for valence, `` for others) | Continuous vector. |
-| **Constraints** | `[]Predicate` where `Predicate = func(response string) bool` + `Name string` | Set of boolean predicates. |
-| **Output** | `OutputSpec{Format Format; Schema *jsonschema.Schema; Grammar string; MaxTokens int}` | Schema / grammar / size. |
+| **Style** | `Style{Axes map[string]float64}` normalized to `[0,1]` | Continuous vector. |
+| **Tone** | `Tone{Axes map[string]float64}` with mixed ranges (`[-1,1]` for valence, `[0,1]` for others) | Continuous vector. |
+| **Constraints** | `[]Predicate` where `Predicate{Name string; Eval func(string) bool}` | Set of boolean predicates. |
+| **Output** | `OutputSpec{Format Format; Schema *output.Schema; Grammar string; MaxTokens int}` | Schema / grammar / size. |
 | **Examples** | `[]Example{In string; Out string; Tags []string}` | Set of pairs with coverage tags. |
 | **Negative** | `[]AntiExample{Text string; Why string; Tags []string}` | Set of anti-patterns. |
 | **Reasoning** | `ReasoningLevel` (`None`, `Brief`, `Full`, `Tree`) | Ordinal. |
@@ -141,8 +150,8 @@ type Vector struct {
     Axes     map[string]float64 `json:"axes"`
     Range    Range              `json:"range"` // Unit01 | UnitPM1
 }
-func (v Vector) Distance(o Vector, m Metric) (float64, error)
-func (v Vector) Normalize() Vector
+func (v *Vector) Distance(o Vector, m Metric) (float64, error)
+func (v *Vector) Normalize() Vector
 ```
 
 Canonical axes are suggested, not enforced (extensibility). A Schema for the style axes can be supplied via StyleSchema in Meta.Tags.
@@ -155,7 +164,9 @@ type Measure interface {
 }
 ```
 
-Each component has a default Measure implementation, e.g. style.Measure returns Style.Distance(ref.Style, Cosine).
+Each component has a default `Measure` in the `measure` registry, e.g. the
+`style` entry returns the Euclidean distance between the candidate and reference
+style vectors (`Style.Distance(ref.Style, vector.Euclidean)`).
 
 ## 4. math.md — The mathematical formulation
 
@@ -255,14 +266,15 @@ The ideal prompt is the typed record $P$ minimizing $L(P)$ subject to hard const
 ## 5. plan.md — Package layout
 
 ```text
-promptkit/
+github.com/qi-lore/qi-prompt   (module root: package qiprompt — doc.go, example_test.go)
 ├── prompt/          // Prompt struct, Meta
+├── vector/          // shared Vector, Range, Metric
 ├── task/            // Task, Intent
 ├── context/         // Fact, Sufficiency
 ├── frame/           // Frame, InferenceRule
 ├── audience/        // Audience
-├── style/           // Vector, canonical axes
-├── tone/            // Vector, canonical axes
+├── style/           // Style (over vector.Vector), canonical axes
+├── tone/            // Tone (over vector.Vector), canonical axes
 ├── constraints/     // Predicate, predicates registry
 ├── output/          // OutputSpec, Schema, Grammar, structural distance
 ├── examples/        // Example, AntiExample, Coverage
@@ -270,15 +282,18 @@ promptkit/
 ├── fallback/        // FallbackPolicy
 ├── generation/      // GenerationParams
 ├── measure/         // Measure interface + per-component impls
-├── loss/            // CompositeLoss, Weights, Regularizer
-├── render/          // Renderer interface, RenderReport
+├── loss/            // Composite, Weights, Regularizer
+├── render/          // Renderer interface, RenderReport, Sections
 ├── render/openai/   // OpenAI-style adapter
 ├── render/anthro/   // Anthropic-style adapter
-├── judge/           // LLM judge adapter
-├── optimize/        // Optimizer interface
-├── optimize/greedy/ // Greedy hill-climb reference optimizer
-└── examples/        // Runnable examples
+├── judge/           // Judge interface, Stub
+├── optimize/        // Optimizer interface, Dataset, Sample
+└── optimize/greedy/ // Greedy hill-climb reference optimizer
 ```
+
+Runnable examples live beside the API, not in a directory of their own: the
+module root `example_test.go` (`package qiprompt_test`) and
+`optimize/greedy/example_test.go`.
 
 ### 5.1 Interfaces
 
