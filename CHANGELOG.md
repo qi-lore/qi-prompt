@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-05
+
+### Changed
+
+- Made the README code samples compile against the real API and aligned the
+  optimizer-scope, render-report and extensibility claims with the code. Added
+  `example_test.go` with two runnable, output-pinned Examples: the end-to-end
+  build -> `loss.Composite.Eval` -> `openai.Render` flow and a
+  response-conditioned schema-scoring example. Documentation and tests only;
+  no production source changed.
+
 ## [0.1.1] - 2026-12-03
 
 ### Changed
@@ -38,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Module-level godoc documenting the mathematical formulation (root `doc.go`).
 - A GitHub Actions Go quality-gate workflow and a developer `Makefile`.
 
-[Unreleased]: https://github.com/qi-lore/qi-prompt/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/qi-lore/qi-prompt/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/qi-lore/qi-prompt/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/qi-lore/qi-prompt/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/qi-lore/qi-prompt/releases/tag/v0.1.0

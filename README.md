@@ -24,7 +24,7 @@ and the library depends on no provider SDK.
 
 ## Version
 
-v0.1.1
+v0.1.2
 
 ## TOC
 
@@ -54,11 +54,11 @@ Most Go prompt utilities treat a prompt as a template string. That works for sim
 | Practical problem | What qi-prompt gives you |
 | :--- | :--- |
 | **Prompt A/B testing is subjective** | Every component has a `Measure`; the composite loss $L(P)$ turns “feels better” into a number you can track across runs. |
-| **Style and tone drift silently** | `Style` and `Tone` are continuous vectors over named axes; `Vector.Distance` reports cosine or Euclidean drift from a target profile. |
+| **Style and tone drift silently** | `Style` and `Tone` are continuous vectors over named axes; `(*style.Style).Distance` and `(*tone.Tone).Distance` report cosine or Euclidean drift from a target profile. |
 | **Output format breaks downstream parsers** | `Output` carries a JSON Schema, grammar, or token ceiling; format violations become a numeric $L_{\text{format}}$, not a runtime panic. |
 | **Constraints are buried in prose** | `Constraints` is a set of named boolean predicates evaluated against a candidate response; violations are counted, weighted, and optimized away. |
-| **Optimization requires rewriting prompts by hand** | The `Optimizer` interface consumes `(Prompt, Loss, Dataset)` and returns an improved `Prompt` — the library does not prescribe how (greedy, Bayesian, or LLM-driven). |
-| **Rendering silently drops sections** | Every `Renderer` returns a `RenderReport` listing which components were projected; `report.Missing` tells you exactly what was lost. |
+| **Optimization requires rewriting prompts by hand** | The `optimize.Optimizer` interface consumes a `prompt.Prompt`, a `loss.Composite` and an `optimize.Dataset` and returns an improved `prompt.Prompt`; the library ships one strategy, the deterministic greedy hill-climb in `optimize/greedy`. |
+| **Rendering is opaque** | Every `Renderer` returns a `RenderReport{Projected, Missing []string}` describing which components the projection included; `report.Projected` lists them. |
 | **Vendor lock-in in prompt tooling** | No provider SDK is imported; OpenAI-style and Anthropic-style adapters are just `Renderer` implementations. |
 
 
@@ -88,9 +88,9 @@ Most Go prompt utilities treat a prompt as a template string. That works for sim
 
 Because the record is typed and each part is measurable, the same value can be
 rendered, scored, and searched over without string manipulation. Provider
-adapters (for example, an OpenAI-style renderer) implement the `Renderer`
-interface and report which components they projected, so no section is silently
-dropped.
+adapters (for example, an OpenAI-style renderer or an Anthropic-style renderer)
+implement the `Renderer` interface and return a `RenderReport` describing which
+components the projection included.
 
 ## Install
 
@@ -144,26 +144,27 @@ p := prompt.Prompt{
         Verb:   "Extract",
         Object: "lease dates",
     },
-    Style: style.Vector{
+    Style: style.Style{
         Axes: map[string]float64{
-            "formality":   0.7,
+            "formality":    0.7,
             "technicality": 0.8,
-            "brevity":     0.6,
+            "brevity":      0.6,
         },
-        Range: style.Unit01,
+        Range: vector.Unit01,
     },
-    Tone: tone.Vector{
+    Tone: tone.Tone{
         Axes: map[string]float64{
-            "valence":    0.3, // [-1, 1]
-            "empathy":    0.5, // [0, 1]
-            "confidence": 0.8, // [0, 1]
+            "valence":    0.3,
+            "empathy":    0.5,
+            "confidence": 0.8,
         },
+        Range: vector.UnitPM1,
     },
-    Output: output.Spec{
-        Format: output.JSONSchema,
-        Schema: leaseDateSchema,
+    Output: output.OutputSpec{
+        Format: output.FormatSchema,
+        Schema: leaseDateSchema, // an *output.Schema, e.g. from output.ParseSchema
     },
-    Generation: generation.Params{
+    Generation: generation.GenerationParams{
         Temperature: 0.2,
         MaxTokens:   512,
     },
@@ -173,52 +174,60 @@ p := prompt.Prompt{
 ### 2. Score it against a reference
 
 ```go
-ref := loadReferencePrompt() // a prompt.Prompt
+ref := loadReferencePrompt() // a *prompt.Prompt
+response := "…the candidate response…"
 
-loss, err := loss.Composite{
-    Weights: map[measure.Key]float64{
-        measure.StyleCosine:   1.0,
-        measure.ToneCosine:    1.0,
-        measure.FormatValid:   2.0,
-        measure.ConstraintViolations: 1.5,
+composite := loss.Composite{
+    Weights: loss.Weights{
+        Style:       1.0,
+        Tone:        1.0,
+        Format:      2.0,
+        Constraints: 1.5,
     },
-    Reg: loss.LengthPenalty(0.01),
-}.Eval(ctx, p, ref)
+    Lambda:      1.0,
+    Regularizer: loss.Regularizer{Alpha: 0.01},
+}
+
+score, err := composite.Eval(ctx, p, ref, response)
 if err != nil {
     log.Fatal(err)
 }
-fmt.Printf("composite loss: %.4f\n", loss)
+fmt.Printf("composite loss: %.4f\n", score)
 ```
 
-loss is now a single number you can log, compare across prompt versions, or feed to an optimizer.
+`score` is now a single number you can log, compare across prompt versions, or feed to an optimizer.
 
-### 3. Render without silent loss
+### 3. Render to a provider payload
 
 ```go
 payload, report, err := openai.New().Render(ctx, p)
 if err != nil {
     return err
 }
-if len(report.Missing) != 0 {
-    return fmt.Errorf("render dropped sections: %v", report.Missing)
-}
+// report.Projected lists the components the projection included.
+fmt.Println(strings.Join(report.Projected, ", "))
 // payload.Messages[0].Content is the provider-ready string
 ```
 
-This is the same pattern shown in the repository usage example. The RenderReport is what makes the difference: you know whether every component made it into the final payload.
+This is the same pattern shown in the repository usage example. The `RenderReport` describes which components the projection included, so rendering a prompt is observable rather than opaque.
 
 ### 4. Optimize against a dataset
 
 ```go
-improved, snapshot, err := optimize.Greedy{}.Run(ctx, p, lossComposite, dataset)
+opt, err := greedy.New()
 if err != nil {
     return err
 }
-fmt.Printf("initial loss: %.4f → final loss: %.4f\n",
-    snapshot.Initial, snapshot.Final)
+
+improved, snapshot, err := opt.Run(ctx, p, composite, dataset)
+if err != nil {
+    return err
+}
+fmt.Printf("initial loss: %.4f → final loss: %.4f (%d steps)\n",
+    snapshot.Initial, snapshot.Final, snapshot.Steps)
 ```
 
-The Optimizer interface is deliberately narrow — it takes a prompt, a loss, and a dataset, and returns an improved prompt plus a loss snapshot. You can plug in a greedy search, a Bayesian optimizer, or an LLM-driven loop without changing the rest of the pipeline.
+The library ships one strategy: the deterministic greedy hill-climb in `optimize/greedy`, which moves the prompt's numeric coordinates — the style and tone axes, the audience expertise and the reasoning level — to lower the dataset loss. The `optimize.Optimizer` interface is deliberately narrow and user-implementable: it takes a prompt, a `loss.Composite` and a dataset, and returns an improved prompt plus a `LossSnapshot`, so other strategies can be added without changing the rest of the pipeline.
 
 
 ## Typical scenarios
@@ -233,7 +242,7 @@ Store the previous `prompt.Prompt` as $P^*$, compute $L(P)$ for the new one, and
 
 ### Scenario C — “Different providers, same prompt.”
 
-Use `RenderReport` to confirm that the OpenAI adapter and the Anthropic adapter both projected every non-empty component. If one adapter silently drops Negative, you find out before the outputs diverge.
+Use `RenderReport.Projected` to compare which components the OpenAI adapter and the Anthropic adapter both projected for the same prompt.
 
 ### Scenario D — “We need a numeric quality gate in CI.”
 
