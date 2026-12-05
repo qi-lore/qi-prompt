@@ -131,7 +131,8 @@ var canonicalProjected = []string{
 // TestRenderAS4 pins acceptance scenario AS-4: the first message content carries
 // every non-empty section and the report records no missing component.
 func TestRenderAS4(t *testing.T) {
-	payload, report, err := openai.New().Render(context.Background(), fullPrompt())
+	p := fullPrompt()
+	payload, report, err := openai.New().Render(context.Background(), p)
 	if err != nil {
 		t.Fatalf("Render returned error: %v", err)
 	}
@@ -147,6 +148,9 @@ func TestRenderAS4(t *testing.T) {
 	}
 
 	content := payload.Messages[0].Content
+	if want := render.Join(render.Sections(p)); content != want {
+		t.Errorf("content = %q, want the unchanged projection %q", content, want)
+	}
 	wants := []string{
 		"Task: extract invoice fields (intent=extract)",
 		"currency=EUR",
