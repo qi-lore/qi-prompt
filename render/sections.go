@@ -1,11 +1,11 @@
 // This file holds the shared prompt-section composition used by the provider
 // adapters. It projects a prompt.Prompt into the ordered fragments every
 // chat-style payload is built from: Sections compiles the non-empty components,
-// Join concatenates them and BuildReport accounts for what was projected. The
-// per-component builders below are deliberately dependency-free and
-// deterministic (FR-12, P7), emitting a fixed order (canonical component order,
-// with the style and tone axes sorted by key), so the same prompt always renders
-// to the same content.
+// Join concatenates them and BuildReport (and its convenience Report) accounts
+// for what reached the emitted content. The per-component builders below are
+// deliberately dependency-free and deterministic (FR-12, P7), emitting a fixed
+// order (canonical component order, with the style and tone axes sorted by key),
+// so the same prompt always renders to the same content.
 
 package render
 
@@ -105,12 +105,17 @@ func Join(sections []Section) string {
 	return strings.Join(fragments, "\n")
 }
 
-// BuildReport produces the RenderReport for a projection of sections joined into
-// content. Every section whose fragment is present in content is recorded in
-// Projected, in the order the sections were given; a section whose fragment did
-// not reach content is recorded in Missing. Missing is always non-nil, so a
-// caller may treat a populated Missing as a dropped-section defect (FR-09,
-// US-4).
+// BuildReport produces the RenderReport for a projection of sections into
+// content, the exact text a renderer emits in its payload message. Every section
+// whose fragment is present in content is recorded in Projected, in the order
+// the sections were given; a section whose fragment did not reach content is
+// recorded in Missing. Missing is always non-nil, so a caller may treat a
+// populated Missing as a dropped-section defect (FR-09, US-4).
+//
+// Because the report is computed from content as emitted, a renderer must pass
+// the final message content — after any post-processing such as truncation to a
+// token budget — so that Missing reflects what truly reached the wire and is not
+// silently empty (T030).
 //
 // BuildReport is a pure function of its arguments; the returned report owns its
 // slices.
@@ -126,16 +131,18 @@ func BuildReport(sections []Section, content string) RenderReport {
 	return report
 }
 
-// Project composes p into its joined content and the RenderReport describing the
-// projection. It is the convenience entry point the adapters share: both the
-// OpenAI-style and Anthropic-style renderers place the returned content into a
-// single message and return the report alongside it.
+// Report builds the RenderReport for p against content, the exact text a
+// renderer emits in its payload message. It is the convenience entry point the
+// adapters share: a renderer composes the payload, then reports against the
+// final message content it placed in it, so the report reflects the emitted
+// payload rather than an intermediate the renderer might have built and then
+// truncated (FR-09, US-4, T030). Passing the content unchanged from
+// Join(Sections(p)) yields an empty Missing for a complete prompt.
 //
-// Project is a pure function of p (P7).
-func Project(p prompt.Prompt) (string, RenderReport) {
-	sections := Sections(p)
-	content := Join(sections)
-	return content, BuildReport(sections, content)
+// Report is a pure function of its arguments (P7); the returned report owns its
+// slices.
+func Report(p prompt.Prompt, content string) RenderReport {
+	return BuildReport(Sections(p), content)
 }
 
 // taskSection renders the task component, or reports false when it is empty.

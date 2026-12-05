@@ -65,14 +65,13 @@ var _ render.Renderer = (*Renderer)(nil)
 // non-empty component, joined by newlines in canonical order: task, context,
 // frame, audience, style, tone, constraints, output, examples, negative,
 // reasoning, fallback, generation, meta. Empty components contribute nothing.
-// The returned RenderReport.Missing is empty for every correctly rendered prompt
-// (AS-4).
+// The report is computed against the emitted message content, so it reflects the
+// payload actually returned; for this adapter, which emits every fragment,
+// RenderReport.Missing is empty for every correctly rendered prompt (AS-4).
 func (r *Renderer) Render(_ context.Context, p prompt.Prompt) (render.Payload, render.RenderReport, error) {
-	content, report := render.Project(p)
-
 	payload := render.Payload{
 		Model:    r.model,
-		Messages: []render.Message{{Role: RoleSystem, Content: content}},
+		Messages: []render.Message{{Role: RoleSystem, Content: render.Join(render.Sections(p))}},
 	}
-	return payload, report, nil
+	return payload, render.Report(p, payload.Messages[0].Content), nil
 }

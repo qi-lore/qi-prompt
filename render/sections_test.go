@@ -1,7 +1,8 @@
 // This file verifies the shared section composition white-box: Sections
 // compiles the non-empty components of a prompt in canonical order, Join
 // concatenates their fragments, BuildReport accounts for which fragments reached
-// the content and Project wires the two together. Each per-component builder is
+// the content and Report builds the report for a prompt against the exact
+// content a renderer emits. Each per-component builder is
 // exercised on both the empty case (reports false) and a populated case (emits
 // its documented fragment), pinning the exact fragment text, the sorted
 // axis/parameter order and the determinism the adapters rely on (P7).
@@ -189,27 +190,38 @@ func TestBuildReport(t *testing.T) {
 	})
 }
 
-func TestProject(t *testing.T) {
+func TestReport(t *testing.T) {
 	p := fullPrompt(t)
+	sections := Sections(p)
 
-	content, report := Project(p)
-	if want := Join(Sections(p)); content != want {
-		t.Errorf("Project content = %q, want %q", content, want)
-	}
-	if len(report.Missing) != 0 {
-		t.Errorf("Missing = %v, want empty for a complete prompt", report.Missing)
-	}
-	if len(report.Projected) != len(Sections(p)) {
-		t.Errorf("Projected = %v, want one entry per section", report.Projected)
-	}
+	t.Run("emitted content intact", func(t *testing.T) {
+		report := Report(p, Join(sections))
+		if len(report.Missing) != 0 {
+			t.Errorf("Missing = %v, want empty for a complete prompt", report.Missing)
+		}
+		if len(report.Projected) != len(sections) {
+			t.Errorf("Projected = %v, want one entry per section", report.Projected)
+		}
+	})
 
-	// P7: the same prompt projects to the same content and report.
-	content2, report2 := Project(p)
-	if content2 != content {
-		t.Errorf("Project is not deterministic: %q vs %q", content, content2)
-	}
-	if !slices.Equal(report2.Projected, report.Projected) {
-		t.Errorf("Projected is not deterministic: %v vs %v", report.Projected, report2.Projected)
+	t.Run("emitted content truncated", func(t *testing.T) {
+		// The report is computed against what was emitted, not against the
+		// content it might have built: a payload cut to its first fragment
+		// must report every later section as missing (FR-09, US-4).
+		truncated := Join(sections)[:len(sections[0].Fragment)]
+		report := Report(p, truncated)
+		if len(report.Missing) == 0 {
+			t.Errorf("Missing = %v, want non-empty for truncated content", report.Missing)
+		}
+		if slices.Contains(report.Missing, sections[0].Name) {
+			t.Errorf("Missing = %v, want the surviving first section %q projected",
+				report.Missing, sections[0].Name)
+		}
+	})
+
+	// P7: the same prompt and content yield the same report.
+	if !slices.Equal(Report(p, Join(sections)).Projected, Report(p, Join(sections)).Projected) {
+		t.Error("Report is not deterministic")
 	}
 }
 
