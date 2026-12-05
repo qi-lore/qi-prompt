@@ -3,11 +3,16 @@
 //
 //	L(P) = Σᵢ wᵢ·Lᵢ(P, P*) + λ·Ω(P)
 //
-// Composite holds the per-component weights (Weights), the regularizer weight
-// (Lambda) and the regularizer itself (Regularizer). Its Eval sums the weighted
-// losses of every measure in the measure registry and adds λ·Ω(P). Regularizer
-// is the complexity penalty Ω(P) = α·tokens(P) + β·|K| + γ·|E|, whose |K| and
-// |E| are read from the prompt's own constraint and example sets.
+// Composite holds the per-component weights (Weights), a list of caller-defined
+// weighted terms (Terms), the regularizer weight (Lambda) and the regularizer
+// itself (Regularizer). Its Eval sums the weighted losses of every measure in
+// the measure registry, folds in the caller-defined Terms, and adds λ·Ω(P).
+// Regularizer is the complexity penalty Ω(P) = α·tokens(P) + β·|K| + γ·|E|,
+// whose |K| and |E| are read from the prompt's own constraint and example sets.
+//
+// The measure registry covers the built-in prompt-versus-reference components;
+// the Terms slice is the extension point (US-5) through which a caller weights
+// its own measure.Measure into L(P) without modifying the library.
 //
 // The registry measures cover the twelve prompt-versus-reference components
 // (task, context, frame, audience, style, tone, output, examples, negative,
@@ -179,13 +184,42 @@ func TokenCount(p prompt.Prompt) int {
 	return count
 }
 
+// Term is a caller-defined weighted component loss folded into the composite
+// objective L(P) (spec §4.4, US-5). It pairs a non-negative Weight with a
+// caller-supplied measure.Measure, so a program can plug its own projection —
+// for example a domain-specific "format validity" or "constraint violations"
+// beyond the built-in components — into the objective without changing this
+// library.
+//
+// A Term is a value type; a Measure must be a pure, deterministic function of
+// its prompt and reference (P7) and safe for concurrent use. Because a Measure
+// is code rather than data, it is deliberately not serialised: a persisted Term
+// round-trips only its Name and Weight, and resolving the Measure again is the
+// caller's responsibility.
+type Term struct {
+	// Name labels the term in validation errors. It is informational and need
+	// not be unique.
+	Name string `json:"name"`
+	// Weight is the term's coefficient. It must be non-negative; Eval rejects a
+	// negative weight, naming the term.
+	Weight float64 `json:"weight"`
+	// Measure projects the prompt and its reference onto the term's scalar. It
+	// must be non-nil; Eval rejects a nil Measure, naming the term.
+	Measure measure.Measure `json:"-"`
+}
+
 // Composite is the weighted objective L(P) = Σᵢ wᵢ·Lᵢ(P, P*) + λ·Ω(P) of
-// spec §4.4. It carries the per-component Weights, the regularizer weight
-// Lambda and the Regularizer.
+// spec §4.4. It carries the built-in per-component Weights, the caller-defined
+// Terms, the regularizer weight Lambda and the Regularizer.
 type Composite struct {
 	Weights     Weights     `json:"weights"`
 	Lambda      float64     `json:"lambda"`
 	Regularizer Regularizer `json:"regularizer"`
+	// Terms are caller-defined weighted component losses added to L(P) alongside
+	// the built-in Weights (US-5). They are summed in slice order, so evaluation
+	// stays deterministic; a Term with a zero Weight is skipped without invoking
+	// its Measure. The zero value (no terms) leaves the objective unchanged.
+	Terms []Term `json:"terms,omitempty"`
 }
 
 // Eval computes L(P) for the candidate prompt p against the reference ref and a
@@ -195,6 +229,7 @@ type Composite struct {
 //     audience, style, tone, output, examples, negative, reasoning, fallback
 //     and generation), resolved through weightFor so a new registry entry is
 //     wired by the single mapping (L_S carries AS-1),
+//   - every caller-defined Term, in slice order (US-5),
 //   - format through p.Output.StructDist (L_O, AS-2),
 //   - constraints through constraints.Loss over p.Constraints (L_K, AS-3),
 //
@@ -202,11 +237,14 @@ type Composite struct {
 //
 // A component whose weight is 0 is skipped, so a measure is invoked only when
 // its term is present; a weighted reference-dependent measure with a nil ref
-// returns that measure's error. Eval first validates the weights and returns a
-// descriptive error for any negative weight. It is a pure function of its
-// inputs (P7): no wall clock, randomness or I/O.
+// returns that measure's error. Eval first validates the weights and the Terms,
+// returning a descriptive error for any negative weight or nil Term measure. It
+// is a pure function of its inputs (P7): no wall clock, randomness or I/O.
 func (c *Composite) Eval(ctx context.Context, p prompt.Prompt, ref *prompt.Prompt, response string) (float64, error) {
 	if err := c.Weights.Validate(); err != nil {
+		return 0, err
+	}
+	if err := c.validateTerms(); err != nil {
 		return 0, err
 	}
 
@@ -220,6 +258,14 @@ func (c *Composite) Eval(ctx context.Context, p prompt.Prompt, ref *prompt.Promp
 			return 0, fmt.Errorf("loss: no weight for registered measure %q", name)
 		}
 		contribution, err := evalMeasure(ctx, name, weight, p, ref)
+		if err != nil {
+			return 0, err
+		}
+		total += contribution
+	}
+
+	for _, term := range c.Terms {
+		contribution, err := evalTerm(ctx, term, p, ref)
 		if err != nil {
 			return 0, err
 		}
@@ -256,4 +302,35 @@ func evalMeasure(ctx context.Context, name string, weight float64, p prompt.Prom
 		return 0, err
 	}
 	return weight * value, nil
+}
+
+// validateTerms reports whether every caller-defined Term is well-formed: a
+// non-nil Measure and a non-negative Weight. It names the first offending term,
+// so an illegal term fails fast rather than silently distorting the objective.
+func (c *Composite) validateTerms() error {
+	for _, term := range c.Terms {
+		if term.Measure == nil {
+			return fmt.Errorf("loss: term %q has a nil measure", term.Name)
+		}
+		if term.Weight < 0 {
+			return fmt.Errorf("loss: term %q must be non-negative, got %v", term.Name, term.Weight)
+		}
+	}
+	return nil
+}
+
+// evalTerm returns term.Weight·term.Measure(ctx, p, ref) for a caller-defined
+// Term. It returns 0 without invoking the measure when weight is 0, mirroring
+// evalMeasure, so a reference-dependent custom measure is never called with a
+// nil reference unless its term is actually present.
+func evalTerm(ctx context.Context, term Term, p prompt.Prompt, ref *prompt.Prompt) (float64, error) {
+	if term.Weight == 0 {
+		return 0, nil
+	}
+
+	value, err := term.Measure.Measure(ctx, p, ref)
+	if err != nil {
+		return 0, err
+	}
+	return term.Weight * value, nil
 }

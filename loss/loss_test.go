@@ -8,6 +8,7 @@ package loss_test
 
 import (
 	"context"
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -494,5 +495,170 @@ func TestCompositeEvalRequiresReference(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "style") {
 		t.Errorf("Eval error = %q, want it to name the component", err)
+	}
+}
+
+// customMeasure is a caller-defined measure, declared here — outside the measure
+// package — to exercise the custom-term extension point of the composite
+// objective (US-5). It projects the prompt onto its example count scaled by
+// scale, so a test can observe that the term was invoked with the prompt itself.
+type customMeasure struct {
+	scale float64
+}
+
+func (m customMeasure) Measure(_ context.Context, p prompt.Prompt, _ *prompt.Prompt) (float64, error) {
+	return m.scale * float64(len(p.Examples)), nil
+}
+
+// refMeasure is a caller-defined reference-dependent measure: it fails without a
+// reference, so it pins that a zero-weight term is never invoked.
+type refMeasure struct{}
+
+func (refMeasure) Measure(_ context.Context, _ prompt.Prompt, ref *prompt.Prompt) (float64, error) {
+	if ref == nil {
+		return 0, errors.New("refMeasure: requires a reference prompt")
+	}
+	return 1, nil
+}
+
+// failingMeasure is a caller-defined measure that always fails, so it pins that
+// an error from a custom term propagates out of Eval.
+type failingMeasure struct{}
+
+func (failingMeasure) Measure(_ context.Context, _ prompt.Prompt, _ *prompt.Prompt) (float64, error) {
+	return 0, errors.New("boom")
+}
+
+// TestCompositeEvalCustomTerm pins the US-5 extension point: a caller-defined
+// measure, supplied through Composite.Terms, is weighted into L(P) alongside the
+// built-in components and its contribution flows through Eval.
+func TestCompositeEvalCustomTerm(t *testing.T) {
+	prompt3Examples := prompt.Prompt{Examples: []examples.Example{
+		{Tags: []string{"a"}},
+		{Tags: []string{"b"}},
+		{Tags: []string{"c"}},
+	}}
+
+	t.Run("weighted into L(P)", func(t *testing.T) {
+		c := loss.Composite{Terms: []loss.Term{
+			{Name: "example_count", Weight: 2, Measure: customMeasure{scale: 1}},
+		}}
+
+		got, err := c.Eval(context.Background(), prompt3Examples, nil, "")
+		if err != nil {
+			t.Fatalf("Eval returned error: %v", err)
+		}
+		// 2 · (1 · |Examples|) = 2 · 3.
+		if want := 6.0; math.Abs(got-want) > 1e-9 {
+			t.Errorf("Eval = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("sums with built-in terms", func(t *testing.T) {
+		p := prompt.Prompt{
+			Task:     task.Task{Intent: task.IntentExtract},
+			Examples: []examples.Example{{Tags: []string{"a"}}},
+		}
+		ref := &prompt.Prompt{Task: task.Task{Intent: task.IntentClassify}}
+		c := loss.Composite{
+			Weights: loss.Weights{Task: 1}, // intent differs → 1
+			Terms:   []loss.Term{{Name: "example_count", Weight: 3, Measure: customMeasure{scale: 1}}},
+		}
+
+		got, err := c.Eval(context.Background(), p, ref, "")
+		if err != nil {
+			t.Fatalf("Eval returned error: %v", err)
+		}
+		// task 1·1 + custom 3·1 = 4.
+		if want := 4.0; math.Abs(got-want) > 1e-9 {
+			t.Errorf("Eval = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("zero weight is skipped", func(t *testing.T) {
+		c := loss.Composite{Terms: []loss.Term{
+			{Name: "ref", Weight: 0, Measure: refMeasure{}},
+		}}
+
+		got, err := c.Eval(context.Background(), prompt.Prompt{}, nil, "")
+		if err != nil {
+			t.Fatalf("Eval returned error for a zero-weight term: %v", err)
+		}
+		if got != 0 {
+			t.Errorf("Eval = %v, want 0", got)
+		}
+	})
+}
+
+// TestCompositeEvalCustomTermDeterministic pins P7 for the extension point:
+// repeated evaluation of the same inputs yields identical values.
+func TestCompositeEvalCustomTermDeterministic(t *testing.T) {
+	p := prompt.Prompt{Examples: []examples.Example{{Tags: []string{"a"}}}}
+	c := loss.Composite{Terms: []loss.Term{
+		{Name: "example_count", Weight: 2.5, Measure: customMeasure{scale: 3}},
+	}}
+
+	first, err := c.Eval(context.Background(), p, nil, "")
+	if err != nil {
+		t.Fatalf("Eval returned error: %v", err)
+	}
+	second, err := c.Eval(context.Background(), p, nil, "")
+	if err != nil {
+		t.Fatalf("Eval returned error: %v", err)
+	}
+	if first != second {
+		t.Errorf("Eval is not deterministic: %v vs %v", first, second)
+	}
+}
+
+// TestCompositeEvalCustomTermRejectsInvalid pins that an illegal custom term
+// fails fast: a negative weight or a nil measure is rejected with a descriptive
+// error naming the term, so it cannot silently distort the objective.
+func TestCompositeEvalCustomTermRejectsInvalid(t *testing.T) {
+	tests := []struct {
+		name     string
+		term     loss.Term
+		contains string
+	}{
+		{
+			name:     "negative weight",
+			term:     loss.Term{Name: "bad", Weight: -1, Measure: customMeasure{scale: 1}},
+			contains: "bad",
+		},
+		{
+			name:     "nil measure",
+			term:     loss.Term{Name: "nil", Weight: 1},
+			contains: "nil",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := loss.Composite{Terms: []loss.Term{tt.term}}
+
+			_, err := c.Eval(context.Background(), prompt.Prompt{}, nil, "")
+			if err == nil {
+				t.Fatal("Eval = nil error, want an error for an invalid term")
+			}
+			if !strings.Contains(err.Error(), tt.contains) {
+				t.Errorf("Eval error = %q, want it to mention %q", err, tt.contains)
+			}
+		})
+	}
+}
+
+// TestCompositeEvalCustomTermPropagatesError pins that a measure error surfaces
+// unchanged out of Eval.
+func TestCompositeEvalCustomTermPropagatesError(t *testing.T) {
+	c := loss.Composite{Terms: []loss.Term{
+		{Name: "failing", Weight: 1, Measure: failingMeasure{}},
+	}}
+
+	_, err := c.Eval(context.Background(), prompt.Prompt{}, nil, "")
+	if err == nil {
+		t.Fatal("Eval = nil error, want the measure error")
+	}
+	if !strings.Contains(err.Error(), "boom") {
+		t.Errorf("Eval error = %q, want it to wrap the measure error", err)
 	}
 }
