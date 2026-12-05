@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING CHANGE (render):** removed `render.Project` and replaced it with
+  `render.Report(p, content)`, so a `RenderReport` is now computed against the
+  content a renderer actually emits rather than the sections it just joined.
+  `RenderReport.Missing` can therefore be non-empty when a renderer truncates its
+  payload, restoring the FR-09 / US-4 "nothing silently dropped" guarantee end to
+  end. Pre-1.0 this is a minor (constitution VI). The API was unused outside the
+  `render` package and its adapters. (T030)
+- Aligned `.opencode/docs/spec.md` with the code: §2.1 now states the problem
+  from the typed record + composite per-component loss + optimizer-agnostic
+  interface instead of a dated gap claim; §3.1/§3.2 name the real types
+  (`style.Style`, `tone.Tone`, `*output.Schema`,
+  `constraints.Predicate{Name, Eval}`) and the §3.4/§5 package and type
+  references match the implementation (real module root, `vector/`, no duplicate
+  `examples/`). Documentation only; no source change. (T031)
+
 ## [0.1.2] - 2026-12-05
 
 ### Changed
