@@ -24,7 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T029 - README/docs truth: rewrite samples to compile, add runnable Examples, align claims (optimizer scope, render guarantee, extensibility) — acceptance: samples compile as an `Example`; no reference to non-existent symbols; claims match the code
 - [ ] T030 - Make `render.RenderReport` reflect the emitted payload (report computed against the final message) — acceptance: a truncating adapter yields non-empty `Missing`; full prompts yield empty `Missing`; payload content unchanged
 - [ ] T031 - Spec/CHANGELOG/governance alignment (spec §2.1 dated claim, §5 layout, §3.2 TopK; constitution version note if amended) — acceptance: docs reconciled with the code; no code change
 - [ ] T032 - Add a custom-measure extension point to the composite loss — acceptance: a caller-defined `Measure` can be weighted into `L(P)`; built-in registry drift guard preserved; docs + tests
@@ -78,3 +77,4 @@ identifier.
 - [X] T012 - Document the mathematical formulation as module-level godoc (root doc.go, package qiprompt) — acceptance: go doc github.com/qi-lore/qi-prompt prints the math; build/test/vet/fmt/lint green
 - [X] T027 - Rewrite README.md and create other docs
 - [X] T028 - Increase test coverage to >= 96%   completed
+- [X] T029 - README/docs truth: rewrite samples to compile, add runnable Examples, align claims (optimizer scope, render guarantee, extensibility) — acceptance: samples compile as an `Example`; no reference to non-existent symbols; claims match the code
