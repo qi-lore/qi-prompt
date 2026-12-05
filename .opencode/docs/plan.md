@@ -1061,3 +1061,39 @@ no production source touched.
 
 List of tasks: T031.
 
+## 2026-12-05 — T032: custom-measure extension point accepted
+
+T032 (Add a custom-measure extension point to the composite loss — acceptance: a
+caller-defined `Measure` can be weighted into `L(P)`; built-in registry drift
+guard preserved; docs + tests) was implemented on branch
+`feature/t032-custom-measure-extension` and independently verified by the
+TeamLead (`gofmt -l .` empty; `go build ./...` ok; `go vet ./...` clean;
+`go test ./... -count=1` all 23 packages ok; `go test ./... -race -count=1` all
+ok; `make verify` exit 0, "0 issues."). Changed files: `loss/loss.go`,
+`loss/loss_test.go`. Accepted decisions:
+
+- New exported `loss.Term{Name string; Weight float64; Measure measure.Measure}`
+  and `Composite.Terms []Term` (`json:"terms,omitempty"`) realize the US-5/G4
+  extension point: a caller-defined `measure.Measure`, declared outside the
+  `measure` package, is weighted into `L(P)` and folded into `Composite.Eval`
+  after the built-in registry terms, in slice order (deterministic, P7).
+- Accepted deviation from the brief's suggested global `measure.Register`: the
+  seam is the explicit per-`Composite` `Terms` slice. A global registry would
+  break the built-in drift guard (`Weights.Validate` iterates `measure.Names()`
+  and requires a `weightFor` entry for every name, so any globally-registered
+  name would fail validation for every existing `Composite`) and would add
+  mutable global state and non-deterministic eval order (P5/P7). The slice keeps
+  `measure` importable without cycles, dependency-free (FR-12) and deterministic.
+- The built-in registry drift guard is preserved unchanged; `Term` is JSON-tagged
+  (FR-11) with `Measure` deliberately `json:"-"` (code, not data), mirroring
+  `constraints.Predicate.Eval`.
+- `Eval` validates the Terms (`validateTerms`: non-nil `Measure`, non-negative
+  `Weight`, naming the term) and skips a zero-weight term without invoking its
+  measure, mirroring the built-in `evalMeasure`.
+- TDD: RED was the build failure of the new `Term`/`Terms` surface (`unknown
+  field Terms` / `undefined: loss.Term`), the expected failure for this additive
+  change (same pattern as T008/T015–T025).
+- Open/deferred: the Judge term (T033) and normalization (T034) remain.
+
+List of tasks: T032.
+
