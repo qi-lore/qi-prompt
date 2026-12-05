@@ -24,7 +24,6 @@ identifier.
 
 ### General
 
-- [ ] T031 - Spec/CHANGELOG/governance alignment (spec §2.1 dated claim, §5 layout, §3.2 TopK; constitution version note if amended) — acceptance: docs reconciled with the code; no code change
 - [ ] T032 - Add a custom-measure extension point to the composite loss — acceptance: a caller-defined `Measure` can be weighted into `L(P)`; built-in registry drift guard preserved; docs + tests
 - [ ] T033 - Wire `judge.Judge` into the composite loss as a response-conditioned term — acceptance: `Judge.Score` folds into `L(P)`; impurity documented; tests with `Stub` and a mock
 - [ ] T034 - Normalize measure scales and document the weighting model — acceptance: style/tone/generation normalization documented and/or provided; guidance that weights absorb scale
@@ -78,3 +77,4 @@ identifier.
 - [X] T028 - Increase test coverage to >= 96%   completed
 - [X] T029 - README/docs truth: rewrite samples to compile, add runnable Examples, align claims (optimizer scope, render guarantee, extensibility) — acceptance: samples compile as an `Example`; no reference to non-existent symbols; claims match the code
 - [X] T030 - Make `render.RenderReport` reflect the emitted payload (report computed against the final message) — acceptance: a truncating adapter yields non-empty `Missing`; full prompts yield empty `Missing`; payload content unchanged
+- [X] T031 - Spec/CHANGELOG/governance alignment (spec §2.1 dated claim, §5 layout, §3.2 TopK; constitution version note if amended) — acceptance: docs reconciled with the code; no code change

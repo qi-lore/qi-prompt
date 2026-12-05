@@ -1008,3 +1008,56 @@ exit 0, all packages ok). Outcome: accepted.
 
 List of tasks: T030.
 
+## 2026-12-05 — T031: spec, changelog and governance aligned with the code accepted
+
+T031 (Spec/CHANGELOG/governance alignment — spec §2.1 dated claim, §5 layout,
+§3.2 TopK; constitution version note if amended; acceptance: docs reconciled with
+the code, no code change) was implemented on branch
+`docs/t031-spec-changelog-alignment` and independently verified by the TeamLead
+(`git diff --name-only` shows only `.md` files, no `.go`; `go build ./...` ok;
+`make verify` exit 0, "0 issues."). Outcome: accepted. Documentation-only change;
+no production source touched.
+
+- §2.1 rewritten: the dated "None unifies …" gap claim (and its
+  string-oriented-only library list) replaced by the framing already recorded in
+  `application.md` — typed prompting/optimization already exist in Go (`dspy-go`,
+  `promptr`, `baml`), and the differentiation is the **typed record + composite
+  per-component loss + optimizer-agnostic interface**, argued from that design
+  rather than from "no Go library optimizes prompts".
+- §3.1: `Style Vector` / `Tone Vector` → `style.Style` / `tone.Tone` (the T013
+  rename).
+- §3.2: Constraints row → `Predicate{Name string; Eval func(string) bool}`;
+  Output row → `*output.Schema` (in-repo, dependency-free); Style/Tone rows named
+  `Style` / `Tone`. `TopK` confirmed already aligned (`float64` in both the spec
+  and `generation.GenerationParams`) — left unchanged.
+- §3.3: `Distance`/`Normalize` receivers corrected to pointers (`*Vector`),
+  matching the T026 pointer-receiver convention.
+- §3.2 rendering defect repaired: the lost `[0,1]` intervals that rendered as
+  empty backticks (Context `Sufficiency`, Style normalization, Tone "others")
+  restored.
+- §3.4: the illustrative `style.Measure … Cosine` sentence reconciled to the real
+  `measure` registry and Euclidean metric
+  (`Style.Distance(ref.Style, vector.Euclidean)`).
+- §5: root `promptkit/` → the real module (`github.com/qi-lore/qi-prompt`,
+  package `qiprompt`); added `vector/`; removed the duplicate `examples/` entry;
+  corrected the `loss`/`render`/`judge`/`optimize` blurbs; and noted that runnable
+  examples live beside the API (root `example_test.go`,
+  `optimize/greedy/example_test.go`), not in an `examples/` directory.
+- `CHANGELOG.md`: filled the empty `[Unreleased]` section — a `### Changed` entry
+  recording T030's **BREAKING CHANGE** (`render.Project` → `render.Report`;
+  `RenderReport` now reflects the emitted payload) and T031's docs alignment.
+  Released sections untouched; T029 not re-listed (already in v0.1.2).
+- Governance: `.opencode/docs/constitution.md` **unchanged, no amendment** — it
+  does not depend on spec §2.1 (recorded in `plan.md` and `application.md`) and
+  none of P1–P8/I–IX reference it; version stays `1.0.1`.
+- Verification: `git diff --name-only` → `.opencode/docs/spec.md`, `CHANGELOG.md`
+  only (no `.go`); `go list ./...` (23 packages) matches the §5 tree;
+  `go build ./...` ok; `make verify` exit 0, "0 issues.".
+- TDD note: documentation-only change with no behaviour to test; the
+  "failing-first" check was the drift itself (stale symbols/claims that did not
+  match the code), now reconciled.
+- Out of scope / left as-is: nothing material — `application.md`, `plan.md` and
+  `tasks.md` are records, not reconciled here.
+
+List of tasks: T031.
+
